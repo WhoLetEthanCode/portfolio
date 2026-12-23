@@ -1,6 +1,6 @@
 @font-face{font-family:Shrikhand;src:url(fonts/shrikhand.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Familjen;src:url(fonts/familjen.woff2) format('woff2');font-weight:400 700;font-display:swap}
-:root{--ink:#1d0b45;--cream:#fff4dc;--amber:#ffb21a;--marketing:#ff3d81;--consulting:#ffd02e;--video:#19e0ff;--job:#a8f03c}
+:root{--ink:#1d0b45;--cream:#fff4dc;--amber:#ffb21a;}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a0f5e;color:var(--cream);font:400 16px/1.55 Familjen,system-ui,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -16,7 +16,7 @@ h1{margin:0;font:400 clamp(30px,3.4vw,46px)/1 Shrikhand,serif;color:var(--cream)
 #filters button{flex:none;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:8px 15px;background:#1d0b45b8;font-weight:600;transition:background .2s,color .2s}
 #filters button:hover{background:#3a1a80}
 #filters button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
-.dot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 2px #fff,0 0 0 4px #0d0630;margin:0 3px}
 #tag{position:fixed;left:0;top:0;max-width:270px;padding:9px 14px 10px;border-radius:14px;background:var(--cream);color:var(--ink);pointer-events:none;font-weight:600;line-height:1.25;box-shadow:0 10px 30px #1d0b4566;will-change:transform}
 #tag small{display:block;font-weight:500;opacity:.72;margin-top:3px}
 #panel{z-index:3;position:fixed;top:14px;right:14px;bottom:14px;width:min(470px,calc(100vw - 28px));background:var(--cream);color:var(--ink);border-radius:24px;overflow:auto;overscroll-behavior:contain;transform:translateX(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.25,1),visibility 0s .5s;box-shadow:0 24px 70px #1d0b4588}

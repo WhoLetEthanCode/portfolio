@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { places, items, links } from '../content.js';
 import { createLandscape } from './landscape.js';
@@ -8,7 +7,7 @@ import { createArms } from './arms.js';
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), ease = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KIND = { marketing: ['Marketing', '#ff3d81'], consulting: ['Consulting', '#ffd02e'], video: ['Video', '#19e0ff'], job: ['Job', '#a8f03c'] };
+const KIND = { marketing: ['Marketing', '#b59cff'], consulting: ['Consulting', '#f0ff00'], video: ['Video', '#00f0ff'], job: ['Job', '#1dff2b'] };
 const FILTERS = [['all', 'All', '#ffffff'], ['marketing', 'Marketing', KIND.marketing[1]], ['consulting', 'Consulting', KIND.consulting[1]], ['video', 'Videos & Podcasts', KIND.video[1]], ['job', 'Jobs', KIND.job[1]], ['bev', 'Beverages', '#ffb21a']];
 const matches = (it, f) => f === 'all' || (f === 'bev' ? it.bev : it.kind === f || it.also === f);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -61,7 +60,7 @@ window.THREE = { ...THREE };
 await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/three-globe.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); progress(30);
 const R = 100, GY = 4.2, globeRoot = new THREE.Group(), spin = new THREE.Group(); globeRoot.position.y = GY; globeRoot.scale.setScalar(.1); globeRoot.add(spin); scene.add(globeRoot);
 const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg'), texL.loadAsync('img/bump.jpg')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy(); progress(55);
-const globe = new ThreeGlobe({ animateIn: false, waitForGlobeReady: false }).globeMaterial(new THREE.MeshPhysicalMaterial({ map: earth, bumpMap: bump, bumpScale: 5, roughness: .72, clearcoat: .22, clearcoatRoughness: .45, emissive: '#ffffff', emissiveMap: earth, emissiveIntensity: .2, envMapIntensity: .5 }))
+const globe = new ThreeGlobe({ animateIn: false, waitForGlobeReady: false }).globeMaterial(new THREE.MeshPhysicalMaterial({ color: '#a0a0a0', map: earth, bumpMap: bump, bumpScale: 2, roughness: .85, emissive: '#ffffff', emissiveMap: earth, emissiveIntensity: .74, envMapIntensity: .25 }))
   .showAtmosphere(true).atmosphereColor('#ffb3f0').atmosphereAltitude(.2)
   .ringsData([]).ringColor(d => t => `rgba(${d.rgb},${(1 - t) ** 1.5})`).ringMaxRadius(6).ringPropagationSpeed(3).ringRepeatPeriod(900).ringAltitude(.006);
 spin.add(globe);
@@ -69,33 +68,31 @@ const dirOf = (lat, lng) => new THREE.Vector3(cos(lat * RAD) * sin(lng * RAD), s
 
 /* ── pins: a stem at the true spot, one bead per item; heads nudge apart when crowded ── */
 const pinGroup = new THREE.Group(); spin.add(pinGroup); const beadG = new THREE.SphereGeometry(1, 28, 20), beadM = {}, stemM = new THREE.MeshStandardMaterial({ color: '#fff4dc', roughness: .35 }), hitM = new THREE.MeshBasicMaterial({ visible: false }), pins = {};
-for (const k in KIND) beadM[k] = new THREE.MeshPhysicalMaterial({ color: KIND[k][1], emissive: KIND[k][1], emissiveIntensity: .42, roughness: .22, clearcoat: 1 });
+for (const k in KIND) beadM[k] = new THREE.MeshLambertMaterial({ color: KIND[k][1], emissive: KIND[k][1], emissiveIntensity: .72 });
+/* sticker outline: a white band, then an ink band, so a pin reads against any backdrop */
+const whiteM = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.BackSide }), inkM = new THREE.MeshBasicMaterial({ color: '#0d0630', side: THREE.BackSide });
+const outline = (geo, w, k) => [[whiteM, w], [inkM, k]].map(([m, s]) => { const o = new THREE.Mesh(geo, m); o.scale.setScalar(s); return o; });
 const numSprite = n => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#1d0b45'; x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fill(); x.fillStyle = '#fff4dc'; x.font = '700 54px Familjen,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 48, 51); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); s.scale.setScalar(4.4); return s; };
 const heads = Object.entries(places).map(([id, p]) => ({ id, base: dirOf(p.lat, p.lng), d: dirOf(p.lat, p.lng) }));
 { const b = heads.find(h => places[h.id].home); b.d.add(new THREE.Vector3(.09, -.03, .03)).normalize(); b.keep = b.d.clone(); }
-for (let k = 0; k < 160; k++) for (let i = 0; i < heads.length; i++) { for (let j = 0; j < i; j++) { const a = heads[i].d, b = heads[j].d, g = a.angleTo(b), m = 5.6 * RAD; if (g < m) { const v = a.clone().sub(b); if (v.lengthSq() < 1e-8) v.set(.01, .02, 0); v.setLength((m - g) * .25); a.add(v).normalize(); b.sub(v).normalize(); } } heads[i].d.lerp(heads[i].keep || heads[i].base, .012).normalize(); }
+for (let k = 0; k < 160; k++) for (let i = 0; i < heads.length; i++) { for (let j = 0; j < i; j++) { const a = heads[i].d, b = heads[j].d, g = a.angleTo(b), m = 6.8 * RAD; if (g < m) { const v = a.clone().sub(b); if (v.lengthSq() < 1e-8) v.set(.01, .02, 0); v.setLength((m - g) * .25); a.add(v).normalize(); b.sub(v).normalize(); } } heads[i].d.lerp(heads[i].keep || heads[i].base, .012).normalize(); }
 const UP = new THREE.Vector3(0, 1, 0);
 for (const h of heads) { const g = new THREE.Group(), a = h.base.clone().multiplyScalar(R), b = h.d.clone().multiplyScalar(R * 1.07), L = a.distanceTo(b);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.42, .13, L, 10), stemM); stem.position.copy(a).lerp(b, .5); stem.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); const head = new THREE.Group(); head.position.copy(b); head.quaternion.setFromUnitVectors(UP, h.d); g.add(stem, head); pinGroup.add(g);
-  const hit = new THREE.Mesh(new THREE.SphereGeometry(3.7, 10, 8), hitM); hit.position.y = 1.8; hit.userData.pin = h.id; head.add(hit); pins[h.id] = { id: h.id, g, head, hit, beads: [], on: true, s: 1, d: h.d, base: h.base }; }
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.42, .13, L, 10), stemM); stem.position.copy(a).lerp(b, .5); stem.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); const so = new THREE.Mesh(new THREE.CylinderGeometry(.85, .55, L, 10), inkM); stem.add(so); const head = new THREE.Group(); head.position.copy(b); head.quaternion.setFromUnitVectors(UP, h.d); g.add(stem, head); pinGroup.add(g);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(4.4, 10, 8), hitM); hit.position.y = 1.8; hit.userData.pin = h.id; head.add(hit); pins[h.id] = { id: h.id, g, head, hit, beads: [], on: true, s: 1, d: h.d, base: h.base }; }
 const setFilter = f => { filter = f; for (const id in pins) { const p = pins[id], L = listFor(id); p.beads.forEach(b => p.head.remove(b)); p.beads = []; p.on = L.length > 0; if (!p.on) continue;
-    const shown = [...new Set(L.map(i => i.kind))]; let y = 1.1; const ks = L.length <= 3 ? L.map(i => i.kind) : shown.slice(0, 4); ks.forEach((k, i) => { const m = new THREE.Mesh(beadG, beadM[k]), s = 1.75 - i * .22; m.scale.setScalar(s); y += i ? s * .82 : 0; m.position.y = y; y += s * .82; p.head.add(m); p.beads.push(m); }); if (L.length > 1) { const n = numSprite(L.length); n.position.y = y + 2.1; p.head.add(n); p.beads.push(n); } }
+    const shown = [...new Set(L.map(i => i.kind))]; let y = 1.1; const ks = L.length <= 3 ? L.map(i => i.kind) : shown.slice(0, 4); ks.forEach((k, i) => { const m = new THREE.Mesh(beadG, beadM[k]), s = 2.05 - i * .2; m.scale.setScalar(s); m.add(...outline(beadG, 1.2, 1.4)); y += i ? s * 1.02 : 0; m.position.y = y; y += s * 1.02; p.head.add(m); p.beads.push(m); }); if (L.length > 1) { const n = numSprite(L.length); n.position.y = y + 2.3; p.head.add(n); p.beads.push(n); } }
   document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f)); };
 $('#filters').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closePanel(); setFilter(b.dataset.f); tour.restart(); });
 
 /* Boston gets the star */
 const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5 + PI / 2, r = i % 2 ? 1.75 : 4; s[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: .8, bevelSize: .35, bevelThickness: .5, bevelSegments: 4 }); g.center(); return new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: '#ffd338', emissive: '#ff9d00', emissiveIntensity: .55, metalness: .35, roughness: .2, clearcoat: 1 })); })();
-{ const h = Object.values(pins).find(p => places[p.id].home), holder = new THREE.Group(); holder.position.copy(h.base).multiplyScalar(R * 1.15); holder.quaternion.setFromUnitVectors(UP, h.base); star.userData.pin = h.id; star.scale.setScalar(.95); holder.add(star); spin.add(holder); }
+{ const h = Object.values(pins).find(p => places[p.id].home), holder = new THREE.Group(); holder.position.copy(h.base).multiplyScalar(R * 1.15); holder.quaternion.setFromUnitVectors(UP, h.base); star.userData.pin = h.id; star.scale.setScalar(.95); const so = new THREE.Mesh(star.geometry, inkM); so.scale.set(1.32, 1.32, .4); so.position.z = -.35; star.add(so); holder.add(star); spin.add(holder); }
 
-/* ── the touring plane and its red dotted line ── */
-const gltf = new GLTFLoader(), loadPlane = async (file, noseX, size) => { const o = (await gltf.loadAsync(`models/${file}.glb`)).scene, b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), w = new THREE.Group(), n = new THREE.Group(); o.position.sub(c); n.add(o); n.scale.setScalar(size / max(z.x, z.y, z.z)); if (noseX) n.rotation.y = -PI / 2; w.add(n); o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.metalness = min(m.material.metalness ?? 0, .2); if (m.material.emissive) { m.material.emissive.copy(m.material.color).multiplyScalar(.14); } } }); return w; };
-const [hero, p1, p2, p3, p4, arms] = await Promise.all([loadPlane('tour', true, 15), loadPlane('biplane-red', true, 3.6), loadPlane('biplane-orange', true, 3.4), loadPlane('jet-blue', false, 5.2), loadPlane('dog-plane', true, 3), createArms(env)]); progress(92);
-spin.add(hero); hero.visible = false;
+/* ── the tour's red dotted line ── */
+const arms = await createArms(env); progress(92);
 const trailM = new THREE.ShaderMaterial({ transparent: true, uniforms: { p: { value: 0 }, n: { value: 20 }, o: { value: 1 } }, vertexShader: 'varying float x;void main(){x=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float x;uniform float p,n,o;void main(){if(x>p||fract(x*n)>.58)discard;gl_FragColor=vec4(1.,.03,.10,o);}' });
 const trail = new THREE.Mesh(new THREE.BufferGeometry(), trailM); trail.visible = false; spin.add(trail);
-
-const ambient = [[p1, 15.5, 6, .17, .30, 0], [p2, 19, 1.5, -.13, -.22, 2], [p3, 27, 13, .1, .10, 4], [p4, 13.6, -1.5, -.2, .42, 5]].map(([o, r, y, w, inc, ph]) => { const a = { o, r, y, w, inc, ph, roll: 0 }; scene.add(o); o.traverse(m => { if (m.isMesh) { m.userData.react = () => { if (a.roll <= 0) a.roll = 1; land.burst(o.position, 14, { color: ['#fff6e0', '#ffcf4d'], up: 2, speed: 3, size: .22, g: 5 }); }; land.clickable.push(m); } }); return a; });
-const pathAt = (a, th, v) => v.set(cos(th) * a.r * 1.25, GY + a.y + sin(th + a.ph) * a.r * a.inc, sin(th) * a.r - 5);
 
 /* ── view state: which point of the globe faces the camera ── */
 const view = { lat: 24, lng: -60, vlat: 0, vlng: 0, zoom: 1, tz: 1, shift: 0 }, wrap = d => ((d + 540) % 360) - 180;
@@ -105,19 +102,19 @@ const tour = {
   mode: 'wait', t: 0, at: null, idle: 0, seen: [], goal: null,
   ids() { return Object.values(pins).filter(p => p.on).map(p => p.id); },
   pause(extra = 11) { this.idle = extra; if (this.mode === 'stop') this.mode = 'wait'; },
-  stopAt(id) { const l = latLng(pins[id].base); this.goal = { lat: clamp(l.lat, -62, 62), lng: l.lng }; if (this.mode === 'fly') { this.mode = 'wait'; hero.visible = trail.visible = false; } this.at = id; this.ring(id); },
+  stopAt(id) { const l = latLng(pins[id].base); this.goal = { lat: clamp(l.lat, -62, 62), lng: l.lng }; if (this.mode === 'fly') { this.mode = 'wait'; trail.visible = false; } this.at = id; this.ring(id); },
   ring(id) { const c = new THREE.Color(KIND[listFor(id)[0]?.kind || 'marketing'][1]); globe.ringsData([{ lat: places[id].lat, lng: places[id].lng, rgb: [c.r, c.g, c.b].map(v => Math.pow(v, 1 / 2.2) * 255 | 0).join() }]); },
-  restart() { this.seen = []; this.mode = 'wait'; this.idle = .4; this.at = null; this.goal = null; hero.visible = trail.visible = false; globe.ringsData([]); },
+  restart() { this.seen = []; this.mode = 'wait'; this.idle = .4; this.at = null; this.goal = null; trail.visible = false; globe.ringsData([]); },
   next() { const all = this.ids(); if (all.length === 1) return all[0] === this.at ? null : all[0]; let left = all.filter(i => !this.seen.includes(i) && i !== this.at); if (!left.length) { this.seen = []; left = all.filter(i => i !== this.at); }
     const from = pins[this.at]?.base || dirOf(view.lat, view.lng); const far = left.filter(i => pins[i].base.angleTo(from) > .3); return (far.length ? far : left).sort((a, b) => pins[a].base.angleTo(from) - pins[b].base.angleTo(from))[Math.floor(Math.random() * min(3, (far.length || left.length)))]; },
   fly(to) { const from = this.at && pins[this.at].on ? this.at : null; this.goal = null; if (!from || calm) { this.stopAt(to); this.arrive(to); return; }
     const a = pins[from].base, b = pins[to].base, ang = max(a.angleTo(b), .02), alt = .06 + ang * .12, s = sin(ang); this.pt = (u, v = new THREE.Vector3()) => v.copy(a).multiplyScalar(sin((1 - u) * ang) / s).addScaledVector(b, sin(u * ang) / s).normalize().multiplyScalar(R * (1.035 + alt * sin(PI * u)));
-    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 60 }, (_, i) => this.pt(i / 59))); trail.geometry.dispose(); trail.geometry = new THREE.TubeGeometry(curve, 160, .55, 8); trailM.uniforms.n.value = Math.round(ang * R / 3.6); trailM.uniforms.o.value = 1; trail.visible = hero.visible = true; this.dur = 2.6 + ang * 2.3; this.to = to; this.t = 0; this.mode = 'fly'; globe.ringsData([]); },
+    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 60 }, (_, i) => this.pt(i / 59))); trail.geometry.dispose(); trail.geometry = new THREE.TubeGeometry(curve, 160, .55, 8); trailM.uniforms.n.value = Math.round(ang * R / 3.6); trailM.uniforms.o.value = 1; trail.visible = true; this.dur = 2.6 + ang * 2.3; this.to = to; this.t = 0; this.mode = 'fly'; globe.ringsData([]); },
   arrive(id) { this.at = id; this.seen.push(id); this.mode = 'stop'; this.t = 0; this.ring(id); },
   update(dt) {
     if (openPlace) return; if (this.idle > 0) { this.idle -= dt; if (this.mode !== 'fly') return; }
     this.t += dt; if (this.mode === 'wait') { const n = this.next(); if (n) this.fly(n); else this.idle = 3; }
-    else if (this.mode === 'fly') { const u = ease(this.t / this.dur); const p = this.pt(u), f = this.pt(min(1, u + .01)); if (u > .985) f.copy(p).add(p.clone().sub(this.pt(u - .01))); hero.position.copy(p); const m = new THREE.Matrix4(), z = f.sub(p).normalize(), y = p.clone().normalize(), x = y.clone().cross(z).normalize(); y.copy(z).cross(x); m.makeBasis(x, y, z); hero.quaternion.setFromRotationMatrix(m); hero.rotateZ(sin(this.t * 1.7) * .12); hero.scale.setScalar(clamp(min(u, 1 - u) * 14, .001, 1)); trailM.uniforms.p.value = u; if (!drag && this.idle <= 0) this.goal = latLng(this.pt(min(1, u + .06)).normalize()); if (this.t >= this.dur) { hero.visible = false; this.idle <= 0 ? this.arrive(this.to) : (this.mode = 'wait', this.at = this.to); } }
+    else if (this.mode === 'fly') { const u = ease(this.t / this.dur); trailM.uniforms.p.value = u; if (!drag && this.idle <= 0) this.goal = latLng(this.pt(min(1, u + .06)).normalize()); if (this.t >= this.dur) { this.idle <= 0 ? this.arrive(this.to) : (this.mode = 'wait', this.at = this.to); } }
     else if (this.mode === 'stop' && this.t > (calm ? 7 : 3.8)) { this.mode = 'wait'; }
   },
 };
@@ -157,7 +154,7 @@ function frame(now) {
   view.zoom += (view.tz * (openPlace ? .84 : tour.mode === 'stop' ? .93 : 1) - view.zoom) * (1 - exp(-dt * 2.2));
   px += (mouse.x - px) * .04; py += (mouse.y - py) * .04; const D = baseD * view.zoom; camera.position.set(px * 2.2, GY + 1.6 - py * 1.1, D); camera.lookAt(0, GY - 1.7 * view.zoom, 0);
   const narrow = W <= 760, tgt = openPlace ? 1 : 0; view.shift += (tgt - view.shift) * (1 - exp(-dt * 5)); camera.setViewOffset(W, Hh, narrow ? 0 : view.shift * 235, narrow ? view.shift * Hh * .28 : 0, W, Hh);
-  land.update(calm ? dt * .25 : dt, T); for (const a of ambient) { const th = T * a.w * (calm ? .3 : 1) + a.ph; pathAt(a, th, a.o.position); pathAt(a, th + .02 * Math.sign(a.w), prevP); a.o.lookAt(prevP); a.o.rotateZ(-Math.sign(a.w) * .28); if (a.roll > 0) { a.roll -= dt * .8; a.o.rotateZ(ease(1 - a.roll) * PI * 2); } }
+  land.update(calm ? dt * .25 : dt, T); 
   star.quaternion.copy(star.parent.getWorldQuaternion(starQ)).invert().multiply(starR.setFromEuler(starE.set(0, sin(T * 1.6) * .7, sin(T * .9) * .12))); star.visible = pins[star.userData.pin].on;
   for (const id in pins) { const p = pins[id], s = !p.on ? 0 : id === hover ? 1.4 : id === tour.at && tour.mode !== 'fly' ? 1.28 : 1; p.s += (s - p.s) * (1 - exp(-dt * 11)); p.g.visible = p.s > .02; p.head.scale.setScalar(max(.001, p.s)); p.g.children[0].scale.set(p.s, 1, p.s); }
   if (++hoverTick % 4 === 0 && !drag && matchMedia('(hover:hover)').matches) { const h = abs(ptr.x) <= 1 ? pick() : null; hover = h?.pin || null; canvas.classList.toggle('point', !!h && !h.globe); }
