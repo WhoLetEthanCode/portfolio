@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { places, items, links } from '../content.js?v=2';
-import { createLandscape } from './landscape.js?v=2';
+import { createLandscape, inkHull } from './landscape.js?v=3';
 import { createArms } from './arms.js?v=2';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
@@ -48,7 +48,7 @@ const canvas = $('#stage'); let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('#loading').remove(); const d = document.createElement('div'); d.className = 'fallback'; d.innerHTML = items.map(i => `<a href="${i.link || (i.youtube ? 'https://youtu.be/' + i.youtube : '#')}">${esc(i.title)} (${esc(places[i.place].name)})</a>`).join(''); document.body.append(d); throw e; }
 renderer.autoClear = false; let ratio = min(devicePixelRatio, 1.75); renderer.setPixelRatio(ratio);
-const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#ff8f66', 70, 330);
+const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, .5, 700);
 const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), .03).texture; scene.environment = env; scene.environmentIntensity = .4;
 scene.add(new THREE.HemisphereLight('#ffd7f0', '#7a2f9a', 1.7)); const sunL = new THREE.DirectionalLight('#ffe0a8', 2.6); sunL.position.set(-30, 32, 22); scene.add(sunL); const back = new THREE.DirectionalLight('#ff5fae', 1.6); back.position.set(30, 5, -30); scene.add(back);
@@ -61,9 +61,9 @@ await new Promise((ok, no) => { const s = document.createElement('script'); s.sr
 const R = 100, GY = 4.2, globeRoot = new THREE.Group(), spin = new THREE.Group(); globeRoot.position.y = GY; globeRoot.scale.setScalar(.1); globeRoot.add(spin); scene.add(globeRoot);
 const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg?v=2'), texL.loadAsync('img/bump.jpg?v=2')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy(); progress(55);
 const globe = new ThreeGlobe({ animateIn: false, waitForGlobeReady: false }).globeMaterial(new THREE.MeshPhysicalMaterial({ color: '#a0a0a0', map: earth, bumpMap: bump, bumpScale: 2, roughness: .85, emissive: '#ffffff', emissiveMap: earth, emissiveIntensity: .74, envMapIntensity: .25 }))
-  .showAtmosphere(true).atmosphereColor('#ffb3f0').atmosphereAltitude(.2)
+  .showAtmosphere(false)
   .ringsData([]).ringColor(d => t => `rgba(${d.rgb},${(1 - t) ** 1.5})`).ringMaxRadius(6).ringPropagationSpeed(3).ringRepeatPeriod(900).ringAltitude(.006);
-spin.add(globe);
+spin.add(globe); { const o = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), inkHull(1.9)); o.raycast = () => {}; globeRoot.add(o); }
 const dirOf = (lat, lng) => new THREE.Vector3(cos(lat * RAD) * sin(lng * RAD), sin(lat * RAD), cos(lat * RAD) * cos(lng * RAD));
 
 /* ── pins: a stem at the true spot, one bead per item; heads nudge apart when crowded ── */
@@ -154,7 +154,7 @@ function frame(now) {
   view.zoom += (view.tz * (openPlace ? .84 : tour.mode === 'stop' ? .93 : 1) - view.zoom) * (1 - exp(-dt * 2.2));
   px += (mouse.x - px) * .04; py += (mouse.y - py) * .04; const D = baseD * view.zoom; camera.position.set(px * 2.2, GY + 1.6 - py * 1.1, D); camera.lookAt(0, GY - 1.7 * view.zoom, 0);
   const narrow = W <= 760, tgt = openPlace ? 1 : 0; view.shift += (tgt - view.shift) * (1 - exp(-dt * 5)); camera.setViewOffset(W, Hh, narrow ? 0 : view.shift * 235, narrow ? view.shift * Hh * .28 : 0, W, Hh);
-  land.update(calm ? dt * .25 : dt, T); 
+  land.roll(view.lng, view.lat, calm ? .1 : 1 / 3); land.update(calm ? dt * .25 : dt, T); 
   star.quaternion.copy(star.parent.getWorldQuaternion(starQ)).invert().multiply(starR.setFromEuler(starE.set(0, sin(T * 1.6) * .7, sin(T * .9) * .12))); star.visible = pins[star.userData.pin].on;
   for (const id in pins) { const p = pins[id], s = !p.on ? 0 : id === hover ? 1.4 : id === tour.at && tour.mode !== 'fly' ? 1.28 : 1; p.s += (s - p.s) * (1 - exp(-dt * 11)); p.g.visible = p.s > .02; p.head.scale.setScalar(max(.001, p.s)); p.g.children[0].scale.set(p.s, 1, p.s); }
   if (++hoverTick % 4 === 0 && !drag && matchMedia('(hover:hover)').matches) { const h = abs(ptr.x) <= 1 ? pick() : null; hover = h?.pin || null; canvas.classList.toggle('point', !!h && !h.globe); }
