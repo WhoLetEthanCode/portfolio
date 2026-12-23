@@ -24,6 +24,8 @@ $('#filters').innerHTML = FILTERS.map(([k, n, c]) => `<button type="button" data
 
 /* ── panel ── */
 const panel = $('#panel'); let openPlace = null, filter = 'all', lastFocus = null;
+/* set while the travelling globe has opened the panel by itself: seconds shown, seconds to stay, seconds the visitor is holding it */
+let auto = null;
 const textHTML = t => { if (!t || !t.trim()) return ''; return '<div class="text">' + t.trim().split(/\n\s*\n/).map(b => { const L = b.split('\n'); return L.every(l => /^\s*- /.test(l)) ? '<ul>' + L.map(l => `<li>${esc(l.replace(/^\s*- /, ''))}</li>`).join('') + '</ul>' : `<p>${esc(b)}</p>`; }).join('') + '</div>'; };
 const bar = (label, back) => `<div class="bar">${back ? '<button type="button" data-back>Back</button>' : ''}<b>${esc(label)}</b><button type="button" data-close aria-label="Close">✕</button></div>`;
 const order = Object.keys(KIND), listFor = id => items.filter(i => i.place === id && matches(i, filter)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
@@ -51,9 +53,14 @@ function showItem(it, back) {
   const go = it.link ? `<a class="go" href="${it.link}" target="_blank" rel="noopener">${/docs\.google/.test(it.link) ? 'Open the document' : /\.pdf$/.test(it.link) ? 'Open the PDF' : /instagram/.test(it.link) ? 'Open Instagram' : /linkedin/.test(it.link) ? 'Open LinkedIn' : 'Open the page'}</a>` : '';
   panel.innerHTML = bar(back ? (master ? 'Master list' : places[it.place].name) : '', back) + `<div class="body">${media}<h2>${titleHTML(it.title)}</h2><p class="meta">${it.org ? `<span>${esc(it.org)}</span>` : ''}${it.when ? `<span>${esc(it.when)}</span>` : ''}<span>${esc(places[it.place].name)}</span><span><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${kindName(it)}</span></p>${textHTML(it.text)}${go}${it.gallery ? `<div class="gallery">${it.gallery.map(g => `<img src="${g}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`; reveal();
 }
-function reveal() { if (!panel.classList.contains('open')) lastFocus = document.activeElement; panel.classList.add('open'); panel.inert = false; panel.scrollTop = 0; panel.querySelector('[data-back],[data-close]').focus({ preventScroll: true }); }
-function openAt(id) { master = null; openPlace = id; showList(id); tour.pause(); tour.stopAt(id); }
-function closePanel() { if (!openPlace) return; openPlace = master = null; panel.classList.remove('open'); panel.inert = true; panel.querySelectorAll('iframe').forEach(f => f.remove()); (lastFocus || $('#stage')).focus?.({ preventScroll: true }); tour.pause(5); }
+function reveal() { panel.classList.toggle('auto', !!auto); panel.setAttribute('aria-live', auto ? 'off' : 'polite'); if (auto) { panel.classList.add('open'); panel.inert = false; panel.scrollTop = 0; return; } if (!panel.classList.contains('open')) lastFocus = document.activeElement; panel.classList.add('open'); panel.inert = false; panel.scrollTop = 0; panel.querySelector('[data-back],[data-close]').focus({ preventScroll: true }); }
+function openAuto(id) { master = null; openPlace = id; auto = { t: 0, stay: min(12, 5.5 + .55 * listFor(id).length), hold: 0 }; showList(id); }
+/* the visitor reached for it: from here on it behaves like a panel they opened */
+function keepOpen() { if (!auto) return; auto = null; panel.setAttribute('aria-live', 'polite'); }
+for (const k of ['pointerdown', 'wheel', 'keydown', 'focusin']) panel.addEventListener(k, keepOpen, { capture: true, passive: true });
+panel.addEventListener('pointermove', e => { if (auto && (e.movementX || e.movementY)) auto.hold = 3; });
+function openAt(id) { auto = null; master = null; openPlace = id; showList(id); tour.pause(); tour.stopAt(id); }
+function closePanel(self) { if (!openPlace) return; openPlace = master = auto = null; panel.classList.remove('open'); panel.inert = true; panel.querySelectorAll('iframe').forEach(f => f.remove()); if (self) return tour.pause(.5); (lastFocus || $('#stage')).focus?.({ preventScroll: true }); tour.pause(5); }
 panel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if ('close' in b.dataset) closePanel(); else if (b.dataset.sort) showMaster(b.dataset.sort, true); else if ('back' in b.dataset) { if (!master) showList(openPlace); else { showMaster(master); panel.scrollTop = masterY; } }
   else if (b.dataset.i) { const it = items[b.dataset.i]; if (master) { masterY = panel.scrollTop; if (filter !== 'all') setFilter('all'); openPlace = it.place; tour.pause(); tour.stopAt(it.place); } showItem(it, true); }
@@ -63,7 +70,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#credits').open
 /* ── three-dot menu ── */
 const menu = on => { $('#menu').hidden = !on; $('#dots').setAttribute('aria-expanded', on); };
 $('#dots').onclick = () => menu($('#menu').hidden); addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#dots')) menu(false); });
-$('#masterBtn').onclick = () => { menu(false); openPlace = null; tour.pause(); showMaster('place'); };
+$('#masterBtn').onclick = () => { menu(false); openPlace = auto = null; tour.pause(); showMaster('place'); };
 document.querySelectorAll('#menu input').forEach(c => { c.checked = opt[c.name]; c.onchange = () => { opt[c.name] = c.checked; applyOpt(); try { localStorage.setItem('portfolio-view', JSON.stringify(opt)); } catch {} }; });
 
 /* ── renderer ── */
@@ -136,10 +143,12 @@ const tour = {
     const curve = new THREE.CatmullRomCurve3(Array.from({ length: 60 }, (_, i) => this.pt(i / 59))); trail.geometry.dispose(); trail.geometry = new THREE.TubeGeometry(curve, 160, .55, 8); trailM.uniforms.n.value = Math.round(ang * R / 3.6); trailM.uniforms.o.value = 1; trail.visible = true; this.dur = 2.6 + ang * 2.3; this.to = to; this.t = 0; this.mode = 'fly'; globe.ringsData([]); },
   arrive(id) { this.at = id; this.seen.push(id); this.mode = 'stop'; this.t = 0; this.ring(id); },
   update(dt) {
-    if (openPlace || opt.still) return; if (this.idle > 0) { this.idle -= dt; if (this.mode !== 'fly') return; }
+    if (opt.still || !$('#menu').hidden || $('#credits').open) return;
+    if (auto) { if (auto.hold > 0) { auto.hold -= dt; return; } auto.t += dt; const room = panel.scrollHeight - panel.clientHeight; if (room > 4 && !calm) panel.scrollTop = room * ease((auto.t - 2) / (auto.stay - 3.2)); if (auto.t > auto.stay) closePanel(true); return; }
+    if (openPlace) return; if (this.idle > 0) { this.idle -= dt; if (this.mode !== 'fly') return; }
     this.t += dt; if (this.mode === 'wait') { const n = this.next(); if (n) this.fly(n); else this.idle = 3; }
     else if (this.mode === 'fly') { const u = ease(this.t / this.dur); trailM.uniforms.p.value = u; if (!drag && this.idle <= 0) this.goal = latLng(this.pt(min(1, u + .06)).normalize()); if (this.t >= this.dur) { this.idle <= 0 ? this.arrive(this.to) : (this.mode = 'wait', this.at = this.to); } }
-    else if (this.mode === 'stop' && this.t > (calm ? 7 : 3.8)) { this.mode = 'wait'; }
+    else if (this.mode === 'stop' && this.t > (this.seen.length > 1 ? .9 : 3)) openAuto(this.at);
   },
 };
 
@@ -155,7 +164,7 @@ function pick() {
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { ndc(e); const h = pick(); grabbed = opt.scene || (h && !h.react) ? 'globe' : 'scene'; } drag = true; moved = 0; pinch = 0; view.vlat = view.vlng = 0; });
 canvas.addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; ndc(e); const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.tz = clamp(view.tz * pinch / d, .5, 1.25); pinch = d; moved = 99; return; }
-  moved += abs(dx) + abs(dy); if (moved < 7) return; canvas.classList.add('drag'); tour.goal = null; tour.pause(); const k = .2 * view.zoom * 800 / innerHeight; let a = -dx * k, b = dy * k;
+  moved += abs(dx) + abs(dy); if (moved < 7) return; canvas.classList.add('drag'); if (auto) closePanel(); tour.goal = null; tour.pause(); const k = .2 * view.zoom * 800 / innerHeight; let a = -dx * k, b = dy * k;
   /* whatever was grabbed follows the finger. The scenery is on the far side of the pivot, so it turns the other way, and at its own scale */
   if (grabbed === 'scene') { const q = 50 / innerHeight; a = dx * q; b = -dy * min(k * 2, q / land.slope(view.lat)); }
   view.lng += a; view.lat = clamp(view.lat + b, -86, 86); view.vlng = a * 60; view.vlat = b * 60; });
@@ -169,7 +178,7 @@ let W = 0, Hh = 0, baseD = 44;
 const resize = () => { W = innerWidth; Hh = innerHeight; renderer.setSize(W, Hh, false); camera.aspect = W / Hh; baseD = max(43, 11.6 / (Math.tan(19 * RAD) * camera.aspect)); arms.resize(W, Hh); }; addEventListener('resize', resize); resize();
 
 const plain = new THREE.Color('#33206b');
-function applyOpt() { land.root.visible = !opt.scene; scene.background = opt.scene ? plain : null; if (opt.still) { tour.mode = 'wait'; trail.visible = false; tour.goal = openPlace ? tour.goal : null; view.vlat = view.vlng = 0; globe.ringsData([]); } }
+function applyOpt() { if (opt.still) keepOpen(); land.root.visible = !opt.scene; scene.background = opt.scene ? plain : null; if (opt.still) { tour.mode = 'wait'; trail.visible = false; tour.goal = openPlace ? tour.goal : null; view.vlat = view.vlng = 0; globe.ringsData([]); } }
 
 /* loaded: the layers snap back together, then the name flies up to its place in the corner */
 function arrive() {
@@ -192,7 +201,7 @@ function frame(now) {
   spin.rotation.set((view.lat - 6) * RAD, -view.lng * RAD, 0, 'XYZ');
   view.zoom += (view.tz * (openPlace ? .84 : tour.mode === 'stop' ? .93 : 1) - view.zoom) * (1 - exp(-dt * 2.2));
   px += (mouse.x - px) * .04; py += (mouse.y - py) * .04; const D = baseD * view.zoom; camera.position.set(px * 2.2, GY + 1.6 - py * 1.1, D); camera.lookAt(0, GY - 1.7 * view.zoom, 0);
-  const narrow = W <= 760, tgt = openPlace ? 1 : 0; view.shift += (tgt - view.shift) * (1 - exp(-dt * 5)); camera.setViewOffset(W, Hh, narrow ? 0 : view.shift * 235, narrow ? view.shift * Hh * .28 : 0, W, Hh);
+  const narrow = W <= 760, tgt = openPlace ? 1 : 0; view.shift += (tgt - view.shift) * (1 - exp(-dt * 5)); camera.setViewOffset(W, Hh, narrow ? 0 : view.shift * 235, narrow ? view.shift * Hh * (panel.classList.contains('auto') ? .2 : .28) : 0, W, Hh);
   land.orbit(view.lng, view.lat, GY, D); if (!opt.scene) land.update(calm ? dt * .25 : dt, S); 
   star.quaternion.copy(star.parent.getWorldQuaternion(starQ)).invert().multiply(starR.setFromEuler(starE.set(0, sin(S * 1.6) * .7, sin(S * .9) * .12))); star.visible = pins[star.userData.pin].on;
   for (const id in pins) { const p = pins[id], s = !p.on ? 0 : id === hover ? 1.4 : id === tour.at && tour.mode !== 'fly' ? 1.28 : 1; p.s += (s - p.s) * (1 - exp(-dt * 11)); p.g.visible = p.s > .02; p.head.scale.setScalar(max(.001, p.s)); p.g.children[0].scale.set(p.s, 1, p.s); }
@@ -205,4 +214,4 @@ function frame(now) {
 await document.fonts.ready; setFilter('all'); renderer.compile(scene, camera);
 tour.at = Object.keys(places).find(k => places[k].home); { const l = latLng(pins[tour.at].base); view.lat = l.lat - 4; view.lng = l.lng - 24; tour.goal = l; tour.arrive(tour.at); } if (opt.still) tour.mode = 'wait'; applyOpt(); if (opt.still) tour.goal = latLng(pins[tour.at].base);
 requestAnimationFrame(t => { last = t; frame(t); }); setTimeout(arrive, 200);
-if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene, opt, depth };
+if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene, opt, depth, auto: () => auto };
