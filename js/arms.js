@@ -155,12 +155,12 @@ export async function createArms(env) {
   }
   scene.userData.hits = arms.map(a => a.hit);
 
-  /* splash droplets */
-  const DN = 160, dm = new THREE.InstancedMesh(dropG, new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, clearcoat: 1 }), DN), zero = new THREE.Matrix4().makeScale(0, 0, 0); dm.frustumCulled = false; scene.add(dm);
-  for (let i = 0; i < DN; i++) { drops.push({ l: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: .02 }); dm.setMatrixAt(i, zero); dm.setColorAt(i, new THREE.Color('#ffb52e')); } let di = 0; const tint = [new THREE.Color('#9dbb4c'), new THREE.Color('#ffb52e').multiplyScalar(1.25)];
-  const splash = (p, v, n, spread, who) => { dm.instanceColor.needsUpdate = true; for (let k = 0; k < n; k++) { const d = drops[di = (di + 1) % DN]; dm.setColorAt(di, tint[who.latte ? 0 : 1]); d.p.copy(p); d.p.x += (random() - .5) * .3; d.p.z += (random() - .5) * .3; d.p.y += random() * .15; d.v.copy(v).add(tmpV.set((random() - .5) * spread, random() * spread * .8, (random() - .5) * spread)); d.l = 1.4; d.s = .008 + random() * random() * .026; } };
+  /* splash droplets: beer only. A latte is thick and still, so it sloshes without spitting */
+  const DN = 160, dm = new THREE.InstancedMesh(dropG, new THREE.MeshPhysicalMaterial({ color: '#ffb52e', roughness: .06, clearcoat: 1, emissive: '#b85a00', emissiveIntensity: .35 }), DN), zero = new THREE.Matrix4().makeScale(0, 0, 0); dm.frustumCulled = false; scene.add(dm);
+  for (let i = 0; i < DN; i++) { drops.push({ l: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: .02 }); dm.setMatrixAt(i, zero); } let di = 0;
+  const splash = (p, v, n, spread) => { for (let k = 0; k < n; k++) { const d = drops[di = (di + 1) % DN]; d.p.copy(p); d.p.x += (random() - .5) * .3; d.p.z += (random() - .5) * .3; d.p.y += random() * .15; d.v.copy(v).add(tmpV.set((random() - .5) * spread, random() * spread * .8, (random() - .5) * spread)); d.l = 1.4; d.s = .008 + random() * random() * .026; } };
   let lastClink = 0, now = 0, flash = 0;
-  arms[0].body.addEventListener('collide', () => { if (now - lastClink < .35) return; lastClink = now; flash = 1; for (const a of arms) { splash(tmpV.set(0, 1.62, 0).applyMatrix4(a.rig.matrixWorld).clone(), new THREE.Vector3(-a.side * 1.5, 6, .5), 20, 9, a); a.beer.foam = min(.36, a.beer.foam + .06); } });
+  arms[0].body.addEventListener('collide', () => { if (now - lastClink < .35) return; lastClink = now; flash = 1; for (const a of arms) { if (!a.latte) splash(tmpV.set(0, 1.62, 0).applyMatrix4(a.rig.matrixWorld).clone(), new THREE.Vector3(-a.side * 1.5, 6, .5), 20, 9); a.beer.foam = min(.36, a.beer.foam + .06); } });
 
   const start = (a, act) => { a.act = act; a.at = 0; a.lv0 = a.beer.level(); a.sip = 1; };
   const api = {
@@ -191,7 +191,7 @@ export async function createArms(env) {
         const v = new THREE.Vector3(b.velocity.x, b.velocity.y, b.velocity.z), ac = v.clone().sub(a.prevV).divideScalar(max(dt, .004)).clampLength(0, 85); a.prevV.copy(v); a.acc.lerp(ac, 1 - exp(-dt * 30));
         const inv = tmpQ.copy(a.rig.quaternion).invert(), geff = new THREE.Vector3(0, -G, 0).sub(a.acc).applyQuaternion(inv), spill = a.beer.step(dt, geff);
         if (a.latte) { a.latte.step(dt, geff, spill); a.latte.sync(t); a.beer.foam = .02 + min(.03, a.beer.agit * .02); }
-        if (spill > .0004) { const f = Math.atan2(geff.z, geff.x), lip = new THREE.Vector3(cos(f) * RT, H + .12, sin(f) * RT).applyMatrix4(a.rig.matrixWorld); splash(lip, new THREE.Vector3(0, -1, 1), a.act === 'drink' ? 1 : 3, 1.2, a); }
+        if (spill > .0004 && !a.latte) { const f = Math.atan2(geff.z, geff.x), lip = new THREE.Vector3(cos(f) * RT, H + .12, sin(f) * RT).applyMatrix4(a.rig.matrixWorld); splash(lip, new THREE.Vector3(0, -1, 1), a.act === 'drink' ? 1 : 3, 1.2); }
         a.bm.update(t); const up = geff.clone().multiplyScalar(-1).normalize();
         if (!a.latte) a.bs.forEach((q, i) => { q.y += q.v * dt; const X = cos(q.a) * RM * .97, Zz = sin(q.a) * RM * .97, top = a.beer.sample(X, Zz); if (q.y > top) { q.y = 0; q.a = random() * 7; } const R = innerR(q.y) * 1.0; tmpM.makeScale(q.s, q.s, q.s).setPosition(cos(q.a) * R + up.x * .001, q.y + .07, sin(q.a) * R); a.bub.setMatrixAt(i, tmpM); }); a.bub.instanceMatrix.needsUpdate = true;
         /* forearm follows the wrist; elbow stays low and outside */
@@ -202,7 +202,7 @@ export async function createArms(env) {
       for (let i = 0; i < DN; i++) { const q = drops[i]; if (q.l <= 0) continue; q.l -= dt; q.v.y -= 26 * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < -view.h - .5) q.l = 0; if (q.l <= 0) { dm.setMatrixAt(i, zero); continue; } const st = min(2.2, 1 + q.v.length() * .12); tmpM.compose(q.p, tmpQ.setFromUnitVectors(tmpV.set(0, 1, 0), q.v.clone().normalize()), new THREE.Vector3(q.s, q.s * st, q.s)); dm.setMatrixAt(i, tmpM); } dm.instanceMatrix.needsUpdate = true;
       flash *= exp(-6 * dt); key.intensity = 2.7 + flash * 2.4;
     },
-    nextCheers: 14,
+    nextCheers: 14, drops,
   };
   for (const a of arms) { a.body.position.set(a.side * 2.2, -4.5, 0); a.body.angularDamping = 0; }
   return api;

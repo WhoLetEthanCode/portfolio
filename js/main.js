@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { places, items, links } from '../content.js?v=7';
 import { createLandscape, inkHull } from './landscape.js?v=7';
-import { createArms } from './arms.js?v=4';
+import { createArms } from './arms.js?v=5';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), ease = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
