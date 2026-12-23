@@ -74,11 +74,10 @@ scene.add(new THREE.HemisphereLight('#ffd7f0', '#7a2f9a', 1.7)); const sunL = ne
 const land = createLandscape(scene);
 
 /* ── globe (three-globe, the engine behind Globe.GL) ── */
-const progress = p => $('#loading i')?.style.setProperty('--p', p + '%');
 window.THREE = { ...THREE };
-await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/three-globe.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); progress(30);
+await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/three-globe.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
 const R = 100, GY = 4.2, globeRoot = new THREE.Group(), spin = new THREE.Group(); globeRoot.position.y = GY; globeRoot.scale.setScalar(.1); globeRoot.add(spin); scene.add(globeRoot);
-const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg?v=2'), texL.loadAsync('img/bump.jpg?v=2')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy(); progress(55);
+const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg?v=2'), texL.loadAsync('img/bump.jpg?v=2')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const depth = { value: .1 };                                             // extra shade on the side of the globe away from the light
 const globe = new ThreeGlobe({ animateIn: false, waitForGlobeReady: false }).globeMaterial(new THREE.MeshPhysicalMaterial({ color: '#a0a0a0', map: earth, bumpMap: bump, bumpScale: 2, roughness: .85, emissive: '#ffffff', emissiveMap: earth, emissiveIntensity: .74, envMapIntensity: .25 }))
   .showAtmosphere(false)
@@ -111,7 +110,7 @@ const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) 
 { const h = Object.values(pins).find(p => places[p.id].home), holder = new THREE.Group(); holder.position.copy(h.base).multiplyScalar(R * 1.15); holder.quaternion.setFromUnitVectors(UP, h.base); star.userData.pin = h.id; star.scale.setScalar(.95); const so = new THREE.Mesh(star.geometry, inkM); so.scale.set(1.32, 1.32, .4); so.position.z = -.35; star.add(so); holder.add(star); spin.add(holder); }
 
 /* ── the tour's red dotted line ── */
-const arms = await createArms(env); progress(92);
+const arms = await createArms(env);
 const trailM = new THREE.ShaderMaterial({ transparent: true, uniforms: { p: { value: 0 }, n: { value: 20 }, o: { value: 1 } }, vertexShader: 'varying float x;void main(){x=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float x;uniform float p,n,o;void main(){if(x>p||fract(x*n)>.58)discard;gl_FragColor=vec4(1.,.03,.10,o);}' });
 const trail = new THREE.Mesh(new THREE.BufferGeometry(), trailM); trail.visible = false; spin.add(trail);
 
@@ -168,6 +167,15 @@ const resize = () => { W = innerWidth; Hh = innerHeight; renderer.setSize(W, Hh,
 const plain = new THREE.Color('#33206b');
 function applyOpt() { land.root.visible = !opt.scene; scene.background = opt.scene ? plain : null; if (opt.still) { tour.mode = 'wait'; trail.visible = false; tour.goal = openPlace ? tour.goal : null; view.vlat = view.vlng = 0; globe.ringsData([]); } }
 
+/* loaded: the layers snap back together, then the name flies up to its place in the corner */
+function arrive() {
+  const L = $('#loading'), name = $('.name'), h1 = $('h1'), snap = calm ? 0 : 380, fly = calm ? 0 : 700;
+  for (const s of name.children) { const from = getComputedStyle(s).transform; s.style.animation = 'none'; if (snap) s.animate([{ transform: from }, { transform: 'scale(1.03,.95)', offset: .7 }, { transform: 'none' }], { duration: snap, easing: 'ease-in' }); }
+  setTimeout(() => { L.classList.add('done'); const a = name.getBoundingClientRect(), b = h1.getBoundingClientRect(), k = parseFloat(getComputedStyle(h1).fontSize) / parseFloat(getComputedStyle(name).fontSize); h1.style.visibility = 'hidden';
+    if (fly) name.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${k})` }], { duration: fly, easing: 'cubic-bezier(.6,0,.15,1)', fill: 'forwards' });
+    setTimeout(() => { h1.style.visibility = ''; name.remove(); }, fly); setTimeout(() => L.remove(), 900); }, snap);
+}
+
 /* ── loop ── */
 const starQ = new THREE.Quaternion(), starR = new THREE.Quaternion(), starE = new THREE.Euler();
 const v3 = new THREE.Vector3(), camP = new THREE.Vector3(), prevP = new THREE.Vector3(); let last = performance.now(), T = 0, S = 0, slow = 0, frames = 0, hoverTick = 0, px = 0, py = 0;
@@ -190,7 +198,7 @@ function frame(now) {
   if (!opt.hands) arms.update(dt, T, calm || opt.still);
   renderer.clear(); renderer.render(scene, camera); if (!opt.hands) { renderer.clearDepth(); renderer.render(arms.scene, arms.cam); }
 }
-await document.fonts.ready; setFilter('all'); renderer.compile(scene, camera); progress(100);
+await document.fonts.ready; setFilter('all'); renderer.compile(scene, camera);
 tour.at = Object.keys(places).find(k => places[k].home); { const l = latLng(pins[tour.at].base); view.lat = l.lat - 4; view.lng = l.lng - 24; tour.goal = l; tour.arrive(tour.at); } if (opt.still) tour.mode = 'wait'; applyOpt(); if (opt.still) tour.goal = latLng(pins[tour.at].base);
-requestAnimationFrame(t => { last = t; frame(t); }); setTimeout(() => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 900); }, 200);
+requestAnimationFrame(t => { last = t; frame(t); }); setTimeout(arrive, 200);
 if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene, opt, depth };
