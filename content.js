@@ -61,14 +61,12 @@ export const items = [
     gallery: [1, 2, 3, 4, 9, 10, 11, 12, 13].map(n => `img/ad-${n}.jpg`), text: `` },
   { place: 'breese', kind: 'video', bev: true, title: 'Excel Bottling Company Factory tour I helped Direct, Edit, and Produced',
     youtube: 'Xl9Lo6q0IuA', when: 'Aug 2024', text: `` },
-  { place: 'berlin', kind: 'bev', bev: true, title: 'Senior Thesis - Creating a Beverage Start-up',
+  { place: 'sanfrancisco', kind: 'bev', bev: true, title: 'Senior Thesis - Creating a Beverage Start-up',
     link: doc('1clqmeWpiAKVKgTm-UV-qym5sylss6RbJs7amuv5WUI4'), when: 'Apr 2025', img: 'img/thesis.jpg', text: `` },
 
   /* ── Consulting ── */
   { place: 'mumbai', kind: 'consulting', bev: true, title: 'Analysis of the growth of Budweiser Beats, an Indian non-alcoholic beverage',
     link: doc('1N9i8EQd4_7pfP_zwu5I4KEjI35SUG3y5XHLsv-GU01k'), when: 'Apr 2023', img: 'img/beats.jpg', text: `` },
-  { place: 'mumbai', kind: 'consulting', bev: true, title: 'Report: Indian Non-Alcoholic Beer Market Gap Analysis',
-    link: doc('1N9i8EQd4_7pfP_zwu5I4KEjI35SUG3y5XHLsv-GU01k'), img: 'img/gap.jpg', text: `` },
   { place: 'leuven', kind: 'consulting', bev: true, title: 'AB InBev Revenue Forecasting with Triple Exponential Smoothing',
     link: doc('1EXPfXiss5kwlbxCjTOEKQVurPbjPuq05Gf9u4PT5tIs'), when: 'Feb 2024', img: 'img/forecast.jpg', text: `` },
   { place: 'buenosaires', kind: 'consulting', bev: true, title: 'Aluminum Bottle Re-Design',
@@ -100,13 +98,13 @@ export const items = [
 
   /* ── Videos and podcasts ── */
   { place: 'seoul', kind: 'video', title: 'First of 7 Documentaries I directed, edited, and produced in Seoul, Korea', youtube: 'j0gAhPhf1Ow', when: 'Oct 2022', text: `` },
-  { place: 'boston', kind: 'video', title: 'The search for the best beer in Boston', youtube: 'Iuan_IhchBo', when: 'Feb 2026', text: `` },
-  { place: 'waco', kind: 'video', title: 'Pabst Blue Ribbon is the Dr. Pepper of Beers', youtube: 'BK0cmkokFTE', when: 'Jun 2026', text: `` },
-  { place: 'toronto', kind: 'video', title: 'Should We Bring Back Orbitz? (Or its key ingredient)', youtube: 'isQdXM4E840', when: 'Feb 2026', text: `` },
-  { place: 'prague', kind: 'video', short: true, title: '2 liter beer be like #beer #czech #czechrepublic #liter #brew #brewing #ipa #lager #bottling', youtube: '2xW0qFGBwVY', when: 'Dec 2024', text: `` },
-  { place: 'munich', kind: 'video', short: true, title: 'Why is Oktoberfest beer in the US different than Germany? #beverage #germany #oktoberfest #beer', youtube: 'e9ron4TZf1A', when: 'Oct 2024', text: `` },
-  { place: 'london', kind: 'video', short: true, title: 'Why does British Yerba Mate suck? #argentina #yerbamate #beverage', youtube: 'pZOdNCaG36M', when: 'Mar 2024', text: `` },
-  { place: 'london', kind: 'video', short: true, title: 'New CBD and THC beverages rock the UK and US markets', youtube: '0WzcDk_ZUO0', when: 'Feb 2024', text: `` },
+  { place: 'boston', kind: 'video', bev: true, title: 'The search for the best beer in Boston', youtube: 'Iuan_IhchBo', when: 'Feb 2026', text: `` },
+  { place: 'waco', kind: 'video', bev: true, title: 'Pabst Blue Ribbon is the Dr. Pepper of Beers', youtube: 'BK0cmkokFTE', when: 'Jun 2026', text: `` },
+  { place: 'toronto', kind: 'video', bev: true, title: 'Should We Bring Back Orbitz? (Or its key ingredient)', youtube: 'isQdXM4E840', when: 'Feb 2026', text: `` },
+  { place: 'prague', kind: 'video', bev: true, short: true, title: '2 liter beer be like #beer #czech #czechrepublic #liter #brew #brewing #ipa #lager #bottling', youtube: '2xW0qFGBwVY', when: 'Dec 2024', text: `` },
+  { place: 'munich', kind: 'video', bev: true, short: true, title: 'Why is Oktoberfest beer in the US different than Germany? #beverage #germany #oktoberfest #beer', youtube: 'e9ron4TZf1A', when: 'Oct 2024', text: `` },
+  { place: 'london', kind: 'video', bev: true, short: true, title: 'Why does British Yerba Mate suck? #argentina #yerbamate #beverage', youtube: 'pZOdNCaG36M', when: 'Mar 2024', text: `` },
+  { place: 'london', kind: 'video', bev: true, short: true, title: 'New CBD and THC beverages rock the UK and US markets', youtube: '0WzcDk_ZUO0', when: 'Feb 2024', text: `` },
 
   { place: 'boston', kind: 'video', title: 'Teaching my Brother how AI really Works', youtube: 'B5gCbu93z0U', when: 'Sep 2026', text: `` },
   { place: 'boston', kind: 'video', title: 'The Bizarre Story of the Building of the Boston Public Library', youtube: 'sLEk-cRzlgw', when: 'Oct 2025', text: `` },
@@ -119,6 +117,7 @@ export const items = [
   { place: 'buenosaires', kind: 'video', title: 'One Day: Life of Minerva Students University in Buenos Aires, Argentina - DOCUMENTARY', youtube: 'RN44yWNpLu4', when: 'Nov 2024', text: `` },
   { place: 'london', kind: 'video', title: 'ONE DAY- Life of Students at Minerva University in London, UK DOCUMENTARY', youtube: '1SwyUrvvR4A', when: 'Mar 2025', text: `` },
   { place: 'berlin', kind: 'video', title: 'ONE DAY: Life of Minerva University Students in Berlin & San Francisco DOCUMENTARY', youtube: '6Q_IzNZDZuo', when: 'May 2025', text: `` },
+  { place: 'sanfrancisco', kind: 'video', title: 'We come from nowhere but belong everywhere | Minerva University One Day Finale', youtube: '0BBZ3rwJud8', when: 'May 2025', text: `` },
 
   /* from my own channel */
   { place: 'austinmn', kind: 'video', title: 'My application to drive the Planters Peanut Nut-Mobile', youtube: 'hO-pXSquHkg', when: 'Jan 2025', text: `` },
@@ -142,16 +141,16 @@ export const items = [
   { place: 'vietnam', kind: 'video', podcast: true, title: 'Utilitarianism, Korea Post-Covid, and Coffee Shops: Three Questions Podcast Ep. 1', youtube: 'lgswzHgM3ek', when: 'Mar 2026', text: `` },
 
   /* ── Shorts ── */
-  { place: 'boston', kind: 'video', title: "Video on Why Coffee Forms Stable Foams but Tea can't", youtube: 'VY5qz314l24', when: 'Sep 2025', text: `` },
-  { place: 'boston', kind: 'video', title: 'Video about the History of Women in the Brewing Industry', youtube: 'rW2BsycJbr8', when: 'Nov 2025', text: `` },
-  { place: 'boston', kind: 'video', title: 'The Secret Better Instant Coffee', youtube: 'bfK0x_-I80A', when: 'Jun 2026', text: `` },
+  { place: 'boston', kind: 'video', bev: true, title: "Video on Why Coffee Forms Stable Foams but Tea can't", youtube: 'VY5qz314l24', when: 'Sep 2025', text: `` },
+  { place: 'boston', kind: 'video', bev: true, title: 'Video about the History of Women in the Brewing Industry', youtube: 'rW2BsycJbr8', when: 'Nov 2025', text: `` },
+  { place: 'boston', kind: 'video', bev: true, title: 'The Secret Better Instant Coffee', youtube: 'bfK0x_-I80A', when: 'Jun 2026', text: `` },
   { place: 'berlin', kind: 'video', title: "why it's so hard to build a following online -  Video", youtube: 'tNe_HsAq_as', when: 'Dec 2024', text: `` },
   ...[
     ['f7ziK4Ha_4Y', 'How Canning works: part 1 #sodafacts #beverage #beer #bottling #canning #preservation #soda #trivia', 'breese', 'Dec 2024', true],
     ['b-V1fiehZgU', 'How canning works: Part 2 #beverage #beer #trivia #sodafacts #soda #canning #preservingfood', 'breese', 'Dec 2024', true],
     ['xTaFz2qza60', 'Bottling day is the best day #beverage #beer #ipa #brewery', 'stlouis', 'Dec 2024', true],
     ['6nWs-dngoPA', 'Bottling day for my IPA #beer #beverage #homebrew #homebrewing #beer #ipa #craftbeer', 'stlouis', 'Jun 2024', true],
-    ['gVO_yxgaKJg', "Sprite's new packaging is looking sustainable and crisp", 'boston', 'Feb 2024'],
+    ['gVO_yxgaKJg', "Sprite's new packaging is looking sustainable and crisp", 'boston', 'Feb 2024', true],
   ].map(([youtube, title, place, when, bev]) => ({ place, when, bev, kind: 'video', short: true, title, youtube, text: `` })),
 
   /* ── Jobs (text from LinkedIn) ── */

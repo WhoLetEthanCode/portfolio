@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { places, items, links } from '../content.js?v=6';
+import { places, items, links } from '../content.js?v=7';
 import { createLandscape, inkHull } from './landscape.js?v=6';
 import { createArms } from './arms.js?v=3';
 
