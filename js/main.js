@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { places, items, links } from '../content.js?v=2';
+import { places, items, links } from '../content.js?v=3';
 import { createLandscape, inkHull } from './landscape.js?v=3';
 import { createArms } from './arms.js?v=2';
 
@@ -31,8 +31,9 @@ function showList(id) {
 function showItem(it, back) {
   let media = '';
   if (it.youtube) media = `<button type="button" class="media play${it.short ? ' short' : ''}" data-yt="${it.youtube}" aria-label="Play video"><img src="${thumb(it)}" alt=""></button>`;
+  else if (it.img && !it.link) media = `<div class="media doc"><img src="${it.img}" alt="${esc(it.org || '')}"></div>`;
   else if (it.img && !it.gallery) media = `<a class="media doc" href="${it.link}" target="_blank" rel="noopener" tabindex="-1"><img src="${it.img}" alt=""></a>`;
-  const go = it.link ? `<a class="go" href="${it.link}" target="_blank" rel="noopener">${/docs\.google/.test(it.link) ? 'Open the document' : /\.pdf$/.test(it.link) ? 'Open the PDF' : /instagram/.test(it.link) ? 'Open Instagram' : 'Open the channel'}</a>` : '';
+  const go = it.link ? `<a class="go" href="${it.link}" target="_blank" rel="noopener">${/docs\.google/.test(it.link) ? 'Open the document' : /\.pdf$/.test(it.link) ? 'Open the PDF' : /instagram/.test(it.link) ? 'Open Instagram' : /linkedin/.test(it.link) ? 'Open LinkedIn' : 'Open the channel'}</a>` : '';
   panel.innerHTML = bar(back ? places[it.place].name : '', back) + `<div class="body">${media}<h2>${titleHTML(it.title)}</h2><p class="meta">${it.org ? `<span>${esc(it.org)}</span>` : ''}${it.when ? `<span>${esc(it.when)}</span>` : ''}<span>${esc(places[it.place].name)}</span><span><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${KIND[it.kind][0]}</span></p>${textHTML(it.text)}${go}${it.gallery ? `<div class="gallery">${it.gallery.map(g => `<img src="${g}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`; reveal();
 }
 function reveal() { if (!panel.classList.contains('open')) lastFocus = document.activeElement; panel.classList.add('open'); panel.inert = false; panel.scrollTop = 0; panel.querySelector('[data-back],[data-close]').focus({ preventScroll: true }); }
