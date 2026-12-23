@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { places, items, links } from '../content.js';
-import { createLandscape } from './landscape.js';
-import { createArms } from './arms.js';
+import { places, items, links } from '../content.js?v=2';
+import { createLandscape } from './landscape.js?v=2';
+import { createArms } from './arms.js?v=2';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), ease = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
@@ -59,7 +59,7 @@ const progress = p => $('#loading i')?.style.setProperty('--p', p + '%');
 window.THREE = { ...THREE };
 await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/three-globe.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); progress(30);
 const R = 100, GY = 4.2, globeRoot = new THREE.Group(), spin = new THREE.Group(); globeRoot.position.y = GY; globeRoot.scale.setScalar(.1); globeRoot.add(spin); scene.add(globeRoot);
-const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg'), texL.loadAsync('img/bump.jpg')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy(); progress(55);
+const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg?v=2'), texL.loadAsync('img/bump.jpg?v=2')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy(); progress(55);
 const globe = new ThreeGlobe({ animateIn: false, waitForGlobeReady: false }).globeMaterial(new THREE.MeshPhysicalMaterial({ color: '#a0a0a0', map: earth, bumpMap: bump, bumpScale: 2, roughness: .85, emissive: '#ffffff', emissiveMap: earth, emissiveIntensity: .74, envMapIntensity: .25 }))
   .showAtmosphere(true).atmosphereColor('#ffb3f0').atmosphereAltitude(.2)
   .ringsData([]).ringColor(d => t => `rgba(${d.rgb},${(1 - t) ** 1.5})`).ringMaxRadius(6).ringPropagationSpeed(3).ringRepeatPeriod(900).ringAltitude(.006);
