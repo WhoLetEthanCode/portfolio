@@ -15,10 +15,14 @@ const G = 60, RIVER = 94, RG = 262;
 
 /* materials: colours are written straight to screen, so what is typed above is what shows */
 const hex3 = h => new THREE.Vector3(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+/* the globe's shadow, thrown away from the bottle-cap sun. The sun sits on the horizon, where a true shadow would land
+   miles outside the valley, so it keeps the sun's heading but falls as if the sun stood at SUN_H degrees */
+const SUN = 130, SUN_H = 29, toRoot = { value: new THREE.Matrix4() }, sunV = [Math.sin(SUN * Math.PI / 180) * Math.cos(SUN_H * Math.PI / 180), Math.sin(SUN_H * Math.PI / 180), Math.cos(SUN * Math.PI / 180) * Math.cos(SUN_H * Math.PI / 180)].map(v => v.toFixed(5));
+const SHADOW = `varying vec3 wp;vec3 dim(vec3 k){vec3 L=vec3(${sunV});float q=dot(wp,L),d=length(wp-L*q),w=fwidth(d)+.12;return k*mix(vec3(1.),vec3(.60,.56,.74),step(q,0.)*(1.-smoothstep(10.-w,10.+w,d)));}`;
 const flatMat = ({ color = '#ffffff', map = null, gloss = 0, sway = null, shade = .74, side = THREE.FrontSide } = {}) => new THREE.ShaderMaterial({
   side, defines: { ...(map ? { MAP: 1 } : {}), ...(sway ? { SWAY: 1 } : {}) },
-  uniforms: { c: { value: new THREE.Vector3(...[1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)) }, map: { value: map }, gloss: { value: gloss }, shade: { value: shade }, t: sway || { value: 0 } },
-  vertexShader: `varying vec3 n,ic;varying vec2 u;uniform float t;
+  uniforms: { c: { value: new THREE.Vector3(...[1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)) }, map: { value: map }, gloss: { value: gloss }, shade: { value: shade }, t: sway || { value: 0 }, toRoot },
+  vertexShader: `varying vec3 n,ic,wp;varying vec2 u;uniform float t;uniform mat4 toRoot;
   void main(){u=uv;vec4 p=vec4(position,1.);vec3 N=normal;ic=vec3(1.);
   #ifdef USE_INSTANCING
     #ifdef SWAY
@@ -29,15 +33,15 @@ const flatMat = ({ color = '#ffffff', map = null, gloss = 0, sway = null, shade 
   #ifdef USE_INSTANCING_COLOR
     ic=instanceColor;
   #endif
-    n=normalize(normalMatrix*N);gl_Position=projectionMatrix*modelViewMatrix*p;}`,
-  fragmentShader: `varying vec3 n,ic;varying vec2 u;uniform vec3 c;uniform sampler2D map;uniform float gloss,shade;
+    n=normalize(normalMatrix*N);wp=(toRoot*modelMatrix*p).xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+  fragmentShader: `${SHADOW}varying vec3 n,ic;varying vec2 u;uniform vec3 c;uniform sampler2D map;uniform float gloss,shade;
   void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;vec3 k=c*ic;
   #ifdef MAP
     k=texture2D(map,u).rgb;
   #endif
     float l=dot(N,normalize(vec3(-.62,.55,.56)));k*=mix(vec3(shade*.93,shade*.88,shade*1.06),vec3(1.),smoothstep(.02,.07,l));
     float g=dot(N,normalize(vec3(-.52,.1,.85)));k=mix(k,vec3(1.,.97,.92),gloss*smoothstep(.955,.965,g));
-    gl_FragColor=vec4(k,1.);}` });
+    gl_FragColor=vec4(dim(k),1.);}` });
 /* outline: the back of the shape, pushed outwards by a constant width on screen */
 export const inkHull = (px = 1.7) => new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { w: { value: px * .00085 } },
   vertexShader: `uniform float w;void main(){vec4 p=vec4(position,1.);vec3 N=normal;
@@ -69,7 +73,7 @@ export function createLandscape(scene) {
   const cap = new THREE.Shape(); for (let i = 0; i <= 168; i++) { const a = i / 168 * TAU, r = 25 + sin(a * 21) * 1.1; cap[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); }
   const capG2 = new THREE.ShapeGeometry(cap), disc = (c1, c2) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { a: { value: hex3(c1) }, b: { value: hex3(c2) } }, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 a,b;void main(){float r=length(p);vec3 c=mix(a,b,smoothstep(17.8,18.1,r)*(1.-smoothstep(19.7,20.,r)));gl_FragColor=vec4(c,1.);}' });
   /* bottle-cap sun on one side of the world, bottle-cap moon on the other */
-  for (const [c1, c2, az, el, k] of [['#ffd999', '#ffc485', 130, 2.6, 1.25], ['#f3e6f2', '#d9bfdc', -62, 3.5, 1]]) { const m = new THREE.Group(), q = new THREE.Mesh(capG2, disc(c1, c2)); q.scale.setScalar(k); m.add(q); aim(m, az * PI / 180, el * PI / 180, 400); let v = 0; react(q, () => { v = 5; }); tickers.push(dt => { q.rotation.z += v * dt; v *= exp(-1.3 * dt); }); }
+  for (const [c1, c2, az, el, k] of [['#ffd999', '#ffc485', SUN, 2.6, 1.25], ['#f3e6f2', '#d9bfdc', -62, 3.5, 1]]) { const m = new THREE.Group(), q = new THREE.Mesh(capG2, disc(c1, c2)); q.scale.setScalar(k); m.add(q); aim(m, az * PI / 180, el * PI / 180, 400); let v = 0; react(q, () => { v = 5; }); tickers.push(dt => { q.rotation.z += v * dt; v *= exp(-1.3 * dt); }); }
   const SN = 150, stars = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 5), new THREE.MeshBasicMaterial({ color: '#ffe9cf', side: THREE.DoubleSide }), SN), SO = new THREE.Object3D(); for (let i = 0; i < SN; i++) { const y = .5 + .5 * hash(i, 3), q = Math.sqrt(1 - y * y), a = hash(i, 5) * TAU; SO.position.set(sin(a) * q * 440, y * 440, cos(a) * q * 440); SO.lookAt(0, 0, 0); SO.rotateZ(hash(i, 8) * 6); SO.scale.setScalar(.7 + 1.5 * hash(i, 9) ** 3); SO.updateMatrix(); stars.setMatrixAt(i, SO.matrix); } stars.frustumCulled = false; root.add(stars);
 
   /* far hills, all the way round */
@@ -84,18 +88,18 @@ export function createLandscape(scene) {
   for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j, b = a + NR + 1; gi.push(a, a + 1, b, a + 1, b + 1, b); }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(ga, 2)); gg.setIndex(gi); gg.computeVertexNormals();
   const ground = new THREE.Mesh(gg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { a: { value: hex3(C.front) }, b: { value: hex3(C.mid) }, d: { value: hex3(C.back) }, e: { value: hex3('#4b8a80') } },
-    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 u;uniform vec3 a,b,d,e;void main(){float f=u.y;float e0=52.+4.*sin(u.x*6.)+2.*sin(u.x*13.+1.),e1=128.+8.*sin(u.x*7.)+4.*sin(u.x*15.+2.),e2=186.+9.*sin(u.x*5.+1.)+5.*sin(u.x*12.);
-      float w=fwidth(f);vec3 c=mix(e,a,smoothstep(-w,w,f-e0));c=mix(c,b,smoothstep(-w,w,f-e1));c=mix(c,d,smoothstep(-w,w,f-e2));gl_FragColor=vec4(c,1.);}` })); root.add(ground);
+    vertexShader: 'varying vec2 u;varying vec3 wp;void main(){u=uv;wp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `${SHADOW}varying vec2 u;uniform vec3 a,b,d,e;void main(){float f=u.y;float e0=52.+4.*sin(u.x*6.)+2.*sin(u.x*13.+1.),e1=128.+8.*sin(u.x*7.)+4.*sin(u.x*15.+2.),e2=186.+9.*sin(u.x*5.+1.)+5.*sin(u.x*12.);
+      float w=fwidth(f);vec3 c=mix(e,a,smoothstep(-w,w,f-e0));c=mix(c,b,smoothstep(-w,w,f-e1));c=mix(c,d,smoothstep(-w,w,f-e2));gl_FragColor=vec4(dim(c),1.);}` })); root.add(ground);
   const gh = new THREE.Mesh(gg, inkHull(1.7)); gh.raycast = () => {}; root.add(gh);
 
   /* cola: a river right round the valley. p = position on the surface, e = 0 middle, 1 bank */
-  const colaM = flow => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: T, flow: { value: flow } }, vertexShader: 'attribute float edge;varying vec2 p;varying float e;void main(){p=uv;e=edge;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 p;varying float e;uniform float t,flow;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+  const colaM = flow => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: T, flow: { value: flow } }, vertexShader: 'attribute float edge;varying vec2 p;varying vec3 wp;varying float e;void main(){p=uv;e=edge;wp=position-vec3(0.,'+(G+1.5).toFixed(2)+',0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `${SHADOW}varying vec2 p;varying float e;uniform float t,flow;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
     void main(){vec2 q0=vec2(p.x-t*flow,p.y);float x=q0.x;vec3 c=vec3(.29,.11,.11);
       float w=p.y*.55+.35*sin(x*.21)+.22*sin(x*.47+p.y*.4);c=mix(c,vec3(.44,.17,.13),smoothstep(.62,.66,sin(w*2.2+.5*sin(x*.13+1.))));
       for(int k=0;k<2;k++){vec2 q=q0*(k==0?.5:.95)+float(k)*7.3,i=floor(q);float r=h(i+float(k));float d=length(fract(q)-.5-vec2(r-.5,h(i+5.)-.5)*.5);float R=.12+.13*h(i+2.);c=mix(c,vec3(.98,.88,.77),step(.84,r)*step(d,R)*step(R*.62,d));}
-      float b=abs(e)+.03*sin(x*1.7)+.02*sin(x*3.9+1.)+.04*abs(sin(x*1.1+p.y));c=mix(c,vec3(.98,.90,.80),step(.87,b));gl_FragColor=vec4(c,1.);}` });
+      float b=abs(e)+.03*sin(x*1.7)+.02*sin(x*3.9+1.)+.04*abs(sin(x*1.1+p.y));c=mix(c,vec3(.98,.90,.80),step(.87,b));gl_FragColor=vec4(dim(c),1.);}` });
   const strip = (N, K, fn) => { const p = [], u = [], ed = [], ix = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) { const [x, z, ux, uy, e] = fn(i / N * TAU, j / K); p.push(x, 0, z); u.push(ux, uy); ed.push(e); if (i < N && j < K) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('edge', new THREE.Float32BufferAttribute(ed, 1)); g.setIndex(ix); return g; };
   const river = new THREE.Mesh(strip(700, 6, (a, k) => { const s = k * 2 - 1, r = riverR(a) + s * 10.2; return [sin(a) * r, cos(a) * r, a * RIVER * .5, s * 5, s]; }), colaM(1.1)); river.position.y = -G - 1.5; root.add(river);
 
@@ -174,6 +178,6 @@ export function createLandscape(scene) {
     /* same heading as the globe, degree for degree. Up and down is eased: gentle over the inhabited latitudes so the
        horizon stays in view, then all the way over the top (ground) or underneath (sky). */
     slope: lat => .08 + 3.68 * (abs(lat) / 90) ** 3,
-    orbit(lng, lat, y, dist) { const x = abs(lat) / 90; let p = lat * (.08 + .92 * x * x * x) * PI / 180; p = max(p, -Math.asin(min(1, (G - 9) / dist))); root.position.y = y; root.rotation.set(p, -lng * PI / 180, 0, 'XYZ'); },
+    orbit(lng, lat, y, dist) { const x = abs(lat) / 90; let p = lat * (.08 + .92 * x * x * x) * PI / 180; p = max(p, -Math.asin(min(1, (G - 9) / dist))); root.position.y = y; root.rotation.set(p, -lng * PI / 180, 0, 'XYZ'); root.updateMatrix(); toRoot.value.copy(root.matrix).invert(); },
     update(dt, t) { T.value = t; for (const f of tickers) f(dt, t); for (const p of props) if (p.tick) p.tick(dt, t); } };
 }

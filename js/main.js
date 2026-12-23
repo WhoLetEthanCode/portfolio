@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { places, items, links } from '../content.js?v=7';
-import { createLandscape, inkHull } from './landscape.js?v=6';
+import { createLandscape, inkHull } from './landscape.js?v=7';
 import { createArms } from './arms.js?v=3';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
@@ -79,9 +79,11 @@ window.THREE = { ...THREE };
 await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/three-globe.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); progress(30);
 const R = 100, GY = 4.2, globeRoot = new THREE.Group(), spin = new THREE.Group(); globeRoot.position.y = GY; globeRoot.scale.setScalar(.1); globeRoot.add(spin); scene.add(globeRoot);
 const texL = new THREE.TextureLoader(), [earth, bump] = await Promise.all([texL.loadAsync('img/earth.jpg?v=2'), texL.loadAsync('img/bump.jpg?v=2')]); earth.colorSpace = THREE.SRGBColorSpace; earth.anisotropy = renderer.capabilities.getMaxAnisotropy(); progress(55);
+const depth = { value: .1 };                                             // extra shade on the side of the globe away from the light
 const globe = new ThreeGlobe({ animateIn: false, waitForGlobeReady: false }).globeMaterial(new THREE.MeshPhysicalMaterial({ color: '#a0a0a0', map: earth, bumpMap: bump, bumpScale: 2, roughness: .85, emissive: '#ffffff', emissiveMap: earth, emissiveIntensity: .74, envMapIntensity: .25 }))
   .showAtmosphere(false)
   .ringsData([]).ringColor(d => t => `rgba(${d.rgb},${(1 - t) ** 1.5})`).ringMaxRadius(6).ringPropagationSpeed(3).ringRepeatPeriod(900).ringAltitude(.006);
+globe.globeMaterial().onBeforeCompile = s => { s.uniforms.depth = depth; s.fragmentShader = 'uniform float depth;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=1.-depth*(1.-smoothstep(-.35,.5,dot(normal,normalize((viewMatrix*vec4(-30.,32.,22.,0.)).xyz))));\n#include <opaque_fragment>'); };
 spin.add(globe); { const o = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), inkHull(1.9)); o.raycast = () => {}; globeRoot.add(o); }
 const dirOf = (lat, lng) => new THREE.Vector3(cos(lat * RAD) * sin(lng * RAD), sin(lat * RAD), cos(lat * RAD) * cos(lng * RAD));
 
@@ -191,4 +193,4 @@ function frame(now) {
 await document.fonts.ready; setFilter('all'); renderer.compile(scene, camera); progress(100);
 tour.at = Object.keys(places).find(k => places[k].home); { const l = latLng(pins[tour.at].base); view.lat = l.lat - 4; view.lng = l.lng - 24; tour.goal = l; tour.arrive(tour.at); } if (opt.still) tour.mode = 'wait'; applyOpt(); if (opt.still) tour.goal = latLng(pins[tour.at].base);
 requestAnimationFrame(t => { last = t; frame(t); }); setTimeout(() => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 900); }, 200);
-if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene, opt };
+if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene, opt, depth };
