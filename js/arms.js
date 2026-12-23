@@ -1,9 +1,10 @@
-/* Two arms, two pints.
+/* Two arms: an iced matcha latte (latte.js) on the left and a pint on the right.
    - Arm motion: each glass is a cannon-es rigid body chased by a spring-damper "wrist"; glasses really collide on a cheers.
    - Beer: a shallow-water (virtual pipe) solver on a disc grid, run in the glass's own accelerating, tilting frame,
      so slosh, pour-out and draining come from the motion rather than from keyframes. */
 import * as THREE from 'three';
 import * as CANNON from '../vendor/cannon-es.js';
+import { Latte } from './latte.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const { sin, cos, PI, max, min, hypot, random, floor, abs, exp } = Math;
 const G = 98, H = 1.52, RB = .285, RT = .425, RM = .36;          // units: decimetres
@@ -39,7 +40,7 @@ export class Beer {
 }
 
 const SEG = 56, RINGS = 9;
-function makeBeerMeshes(beer) {
+function makeBeerMeshes(beer, latte) {
   const wallG = new THREE.BufferGeometry(), wp = new Float32Array((SEG + 1) * 7 * 3 + 3), wi = [];
   for (let r = 0; r < 6; r++) for (let s = 0; s < SEG; s++) { const a = r * (SEG + 1) + s, b = a + SEG + 1; wi.push(a, b, a + 1, a + 1, b, b + 1); }
   const cI = (SEG + 1) * 7; for (let s = 0; s < SEG; s++) wi.push(cI, s, s + 1);
@@ -52,15 +53,18 @@ function makeBeerMeshes(beer) {
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }` });
-  const wall = new THREE.Mesh(wallG, beerM); wall.frustumCulled = false;
+  const skins = latte?.materials(), sigs = (geo, rows, fn) => { const a = new Float32Array(geo.attributes.position.count * 3); for (let r = 0; r < rows; r++) for (let s = 0; s <= SEG; s++) { const [q, y] = fn(r), o = (r * (SEG + 1) + s) * 3, t = s / SEG * PI * 2; a[o] = .5 + cos(t) * q * .465; a[o + 1] = .5 + sin(t) * q * .465; a[o + 2] = y; } geo.setAttribute('sig', new THREE.BufferAttribute(a, 3)); };
+  if (latte) sigs(wallG, 7, r => [1, r / 6]);
+  const wall = new THREE.Mesh(wallG, skins?.wall || beerM); wall.frustumCulled = false;
   const rows = 4 + RINGS, fg = new THREE.BufferGeometry(), fp = new Float32Array((SEG + 1) * rows * 3), fi = [];
   for (let r = 0; r < rows - 1; r++) for (let s = 0; s < SEG; s++) { const a = r * (SEG + 1) + s, b = a + SEG + 1; fi.push(a, b, a + 1, a + 1, b, b + 1); }
   fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setIndex(fi);
   const foamM = new THREE.MeshStandardMaterial({ color: '#fff3da', roughness: .92, emissive: '#ffdca0', emissiveIntensity: .16, side: THREE.DoubleSide, bumpScale: 2 });
   { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#999'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 1500; i++) { const r = 1 + random() * random() * 8, a = random() * 256, b = random() * 256, g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, '#fff'); g.addColorStop(.8, '#aaa'); g.addColorStop(1, '#5550'); x.fillStyle = g; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; foamM.bumpMap = t; const uv = new Float32Array((SEG + 1) * rows * 2); for (let r = 0; r < rows; r++) for (let s = 0; s <= SEG; s++) { uv[(r * (SEG + 1) + s) * 2] = s / SEG * 4; uv[(r * (SEG + 1) + s) * 2 + 1] = r * .13; } fg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  const foam = new THREE.Mesh(fg, foamM); foam.frustumCulled = false;
-  const lump = (a, r) => .022 * sin(a * 5 + r * 9) + .016 * sin(a * 11 - r * 21) + .012 * sin(a * 3 + r * 33);
+  if (latte) sigs(fg, rows, r => [r < 4 ? 1 : 1 - (r - 3) / RINGS, 1]);
+  const foam = new THREE.Mesh(fg, skins?.top || foamM); foam.frustumCulled = false;
+  const bumpy = latte ? .22 : 1, lump = (a, r) => bumpy * (.022 * sin(a * 5 + r * 9) + .016 * sin(a * 11 - r * 21) + .012 * sin(a * 3 + r * 33));
   const update = t => {
     beerM.uniforms.t.value = t; let k = 0; const top = [], ft = beer.foam;
     for (let s = 0; s <= SEG; s++) { const a = s / SEG * PI * 2; top.push(max(.012, beer.sample(cos(a) * RM * .97, sin(a) * RM * .97))); }
@@ -131,9 +135,9 @@ export async function createArms(env) {
     inner.position.set(side * .251, .073, .474); holder.add(inner); holder.position.y = .74; holder.rotation.y = side * .95;
     const rig = new THREE.Group(); rig.add(holder); scene.add(rig);
     const glass = new THREE.Mesh(glassG, glassM); glass.renderOrder = 5; rig.add(glass);
-    const beer = new Beer(), bm = makeBeerMeshes(beer); bm.beerM.uniforms.tone.value.set(side < 0 ? '#ffa816' : '#e8651a'); rig.add(bm.wall, bm.foam);
+    const beer = new Beer(), latte = side < 0 ? new Latte(beer, { RM, H, innerR }) : null, bm = makeBeerMeshes(beer, latte); latte?.meshes(rig); bm.beerM.uniforms.tone.value.set('#e8651a'); rig.add(bm.wall, bm.foam);
     const cond = new THREE.InstancedMesh(dropG, dropM, 150), O = new THREE.Object3D(); for (let i = 0; i < 150; i++) { const a = random() * 7, y = .1 + random() * 1.25, r = innerR(y) + .03, s = .005 + random() * random() * .016; O.position.set(cos(a) * r, y + .05, sin(a) * r); O.rotation.y = -a; O.scale.set(s * .5, s * 1.15, s); O.updateMatrix(); cond.setMatrixAt(i, O.matrix); } cond.renderOrder = 6; rig.add(cond);
-    const BN = 46, bub = new THREE.InstancedMesh(dropG, new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .75 }), BN), bs = Array.from({ length: BN }, () => ({ a: random() * 7, y: random() * 1.2, v: .25 + random() * .4, s: .006 + random() * .009 })); bub.frustumCulled = false; rig.add(bub);
+    const BN = 46, bub = new THREE.InstancedMesh(dropG, new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .75 }), BN), bs = Array.from({ length: BN }, () => ({ a: random() * 7, y: random() * 1.2, v: .25 + random() * .4, s: .006 + random() * .009 })); bub.frustumCulled = false; if (!latte) rig.add(bub);
 
     /* sleeve and wrist */
     const sleeveG = new THREE.CylinderGeometry(.62, .375, 3.4, 48, 60, true); sleeveG.translate(0, 1.7, 0); { const p = sleeveG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), w = min(1, y * 1.4); const f = 1 + w * (.045 * sin(y * 9 + a * 2) + .03 * sin(y * 17 - a * 3) + .02 * sin(a * 5 + y * 4)); p.setXYZ(i, x * f, y, z * f); } sleeveG.computeVertexNormals(); }
@@ -146,17 +150,17 @@ export async function createArms(env) {
 
     const body = new CANNON.Body({ mass: 1, linearDamping: 0, angularDamping: 0 }); body.addShape(new CANNON.Cylinder(RT + .03, RB + .03, H + .12, 14), new CANNON.Vec3(0, (H + .12) / 2, 0)); world.addBody(body);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(.75, .6, 2.1, 10), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .8; hit.userData.arm = arms.length; rig.add(hit);
-    const arm = { side, rig, fore, upper, bones, beer, bm, bub, bs, body, hit, act: 'idle', at: 0, next: side < 0 ? 5 : 9, prevV: new THREE.Vector3(), acc: new THREE.Vector3(), tp: new THREE.Vector3(), te: [0, 0, 0], inHand: inner, wristB: bones.wrist, seed: side * 3 };
+    const arm = { side, rig, fore, upper, bones, beer, latte, bm, bub, bs, body, hit, act: 'idle', at: 0, next: side < 0 ? 5 : 9, prevV: new THREE.Vector3(), acc: new THREE.Vector3(), tp: new THREE.Vector3(), te: [0, 0, 0], inHand: inner, wristB: bones.wrist, seed: side * 3 };
     arms.push(arm);
   }
   scene.userData.hits = arms.map(a => a.hit);
 
   /* splash droplets */
-  const DN = 160, dm = new THREE.InstancedMesh(dropG, new THREE.MeshPhysicalMaterial({ color: '#ffb52e', roughness: .06, clearcoat: 1, emissive: '#b85a00', emissiveIntensity: .35 }), DN), zero = new THREE.Matrix4().makeScale(0, 0, 0); dm.frustumCulled = false; scene.add(dm);
-  for (let i = 0; i < DN; i++) { drops.push({ l: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: .02 }); dm.setMatrixAt(i, zero); } let di = 0;
-  const splash = (p, v, n, spread) => { for (let k = 0; k < n; k++) { const d = drops[di = (di + 1) % DN]; d.p.copy(p); d.p.x += (random() - .5) * .3; d.p.z += (random() - .5) * .3; d.p.y += random() * .15; d.v.copy(v).add(tmpV.set((random() - .5) * spread, random() * spread * .8, (random() - .5) * spread)); d.l = 1.4; d.s = .008 + random() * random() * .026; } };
+  const DN = 160, dm = new THREE.InstancedMesh(dropG, new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, clearcoat: 1 }), DN), zero = new THREE.Matrix4().makeScale(0, 0, 0); dm.frustumCulled = false; scene.add(dm);
+  for (let i = 0; i < DN; i++) { drops.push({ l: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: .02 }); dm.setMatrixAt(i, zero); dm.setColorAt(i, new THREE.Color('#ffb52e')); } let di = 0; const tint = [new THREE.Color('#9dbb4c'), new THREE.Color('#ffb52e').multiplyScalar(1.25)];
+  const splash = (p, v, n, spread, who) => { dm.instanceColor.needsUpdate = true; for (let k = 0; k < n; k++) { const d = drops[di = (di + 1) % DN]; dm.setColorAt(di, tint[who.latte ? 0 : 1]); d.p.copy(p); d.p.x += (random() - .5) * .3; d.p.z += (random() - .5) * .3; d.p.y += random() * .15; d.v.copy(v).add(tmpV.set((random() - .5) * spread, random() * spread * .8, (random() - .5) * spread)); d.l = 1.4; d.s = .008 + random() * random() * .026; } };
   let lastClink = 0, now = 0, flash = 0;
-  arms[0].body.addEventListener('collide', () => { if (now - lastClink < .35) return; lastClink = now; flash = 1; for (const a of arms) { splash(tmpV.set(0, 1.62, 0).applyMatrix4(a.rig.matrixWorld).clone(), new THREE.Vector3(-a.side * 1.5, 6, .5), 20, 9); a.beer.foam = min(.36, a.beer.foam + .06); } });
+  arms[0].body.addEventListener('collide', () => { if (now - lastClink < .35) return; lastClink = now; flash = 1; for (const a of arms) { splash(tmpV.set(0, 1.62, 0).applyMatrix4(a.rig.matrixWorld).clone(), new THREE.Vector3(-a.side * 1.5, 6, .5), 20, 9, a); a.beer.foam = min(.36, a.beer.foam + .06); } });
 
   const start = (a, act) => { a.act = act; a.at = 0; a.lv0 = a.beer.level(); a.sip = 1; };
   const api = {
@@ -174,7 +178,7 @@ export async function createArms(env) {
         if (a.act === 'drink') { // lift towards a mouth just off-screen, tip, hold, lower
           const u = a.at; if (a.lv0 - a.beer.level() > .2) a.sip *= exp(-dt * 5); const up = ease(u / 1.1) * (1 - ease((u - 5) / 1.3)), lv = a.beer.level(), need = clamp(1.62 - lv * 1.0, .62, 1.5), tip = ease((u - .8) / 2.2) * (1 - ease((u - 4.6) / 1.1)) * a.sip;
           x += s * up * (narrow ? .15 : .35); y += up * (narrow ? 1.5 : 1.15); z += up * 2.1; tiltF += tip * need; tiltS -= s * tip * .28; if (u > 6.5) { a.act = 'idle'; a.next = t + 6 + random() * 8; }
-        } else if (a.act === 'refill') { const u = a.at, dn = ease(u / 1.1) * (1 - ease((u - 1.9) / 1.4)); y -= dn * 3.4; if (u > 1.3 && a.beer.level() < .6) { a.beer.fill(.8); a.beer.foam = .32; } if (u > 3.4) { a.act = 'idle'; a.next = t + 4 + random() * 6; } }
+        } else if (a.act === 'refill') { const u = a.at, dn = ease(u / 1.1) * (1 - ease((u - 1.9) / 1.4)); y -= dn * 3.4; if (u > 1.3 && a.beer.level() < .6) { a.beer.fill(.8); a.beer.foam = .32; a.latte?.pour(); } if (u > 3.4) { a.act = 'idle'; a.next = t + 4 + random() * 6; } }
         else if (a.act === 'cheers') { const u = a.at, inn = ease(u / 1.15) * (1 - ease((u - 1.75) / 1.3)), jab = Math.exp(-(((u - 1.25) / .13) ** 2)), wind = Math.exp(-(((u - .95) / .16) ** 2)); x += (s * .62 - bx) * inn + s * (wind * .22 - jab * .5); y += inn * (narrow ? 1.7 : 1.5); tiltS += s * (jab * .32 + inn * .1); z += inn * .3; if (u > 3.2) { a.act = 'idle'; a.next = t + 1.5 + random() * 3; } }
         a.tp.set(x, y, z); if (!a.placed) { a.placed = true; a.body.position.set(x, y - .5, z); } a.te[0] = tiltF; a.te[1] = tiltS;
       }
@@ -186,9 +190,10 @@ export async function createArms(env) {
         const b = a.body; a.rig.position.copy(b.position); a.rig.quaternion.copy(b.quaternion); a.rig.updateMatrixWorld(true);
         const v = new THREE.Vector3(b.velocity.x, b.velocity.y, b.velocity.z), ac = v.clone().sub(a.prevV).divideScalar(max(dt, .004)).clampLength(0, 85); a.prevV.copy(v); a.acc.lerp(ac, 1 - exp(-dt * 30));
         const inv = tmpQ.copy(a.rig.quaternion).invert(), geff = new THREE.Vector3(0, -G, 0).sub(a.acc).applyQuaternion(inv), spill = a.beer.step(dt, geff);
-        if (spill > .0004) { const f = Math.atan2(geff.z, geff.x), lip = new THREE.Vector3(cos(f) * RT, H + .12, sin(f) * RT).applyMatrix4(a.rig.matrixWorld); splash(lip, new THREE.Vector3(0, -1, 1), a.act === 'drink' ? 1 : 3, 1.2); }
+        if (a.latte) { a.latte.step(dt, geff, spill); a.latte.sync(t); a.beer.foam = .02 + min(.03, a.beer.agit * .02); }
+        if (spill > .0004) { const f = Math.atan2(geff.z, geff.x), lip = new THREE.Vector3(cos(f) * RT, H + .12, sin(f) * RT).applyMatrix4(a.rig.matrixWorld); splash(lip, new THREE.Vector3(0, -1, 1), a.act === 'drink' ? 1 : 3, 1.2, a); }
         a.bm.update(t); const up = geff.clone().multiplyScalar(-1).normalize();
-        a.bs.forEach((q, i) => { q.y += q.v * dt; const X = cos(q.a) * RM * .97, Zz = sin(q.a) * RM * .97, top = a.beer.sample(X, Zz); if (q.y > top) { q.y = 0; q.a = random() * 7; } const R = innerR(q.y) * 1.0; tmpM.makeScale(q.s, q.s, q.s).setPosition(cos(q.a) * R + up.x * .001, q.y + .07, sin(q.a) * R); a.bub.setMatrixAt(i, tmpM); }); a.bub.instanceMatrix.needsUpdate = true;
+        if (!a.latte) a.bs.forEach((q, i) => { q.y += q.v * dt; const X = cos(q.a) * RM * .97, Zz = sin(q.a) * RM * .97, top = a.beer.sample(X, Zz); if (q.y > top) { q.y = 0; q.a = random() * 7; } const R = innerR(q.y) * 1.0; tmpM.makeScale(q.s, q.s, q.s).setPosition(cos(q.a) * R + up.x * .001, q.y + .07, sin(q.a) * R); a.bub.setMatrixAt(i, tmpM); }); a.bub.instanceMatrix.needsUpdate = true;
         /* forearm follows the wrist; elbow stays low and outside */
         const w = new THREE.Vector3(0, 0, 0), hq = a.inHand.getWorldQuaternion(new THREE.Quaternion()), hy = new THREE.Vector3(0, 1, 0).applyQuaternion(hq); w.set(a.side * .039, .066, .009).multiplyScalar(10.8); a.inHand.localToWorld(w);
         const sh = new THREE.Vector3(a.side * (view.w + .7), -view.h - 1.8, 4.2), dir = sh.clone().sub(w).normalize().lerp(hy, .52).normalize(); a.fore.position.copy(w); a.fore.quaternion.setFromUnitVectors(tmpV.set(0, 1, 0), dir);

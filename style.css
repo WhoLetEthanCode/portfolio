@@ -25,7 +25,7 @@ h1{margin:0;font:400 clamp(30px,3.4vw,46px)/1 Shrikhand,serif;color:var(--cream)
 #menu input{appearance:none;margin:0;width:42px;height:25px;border-radius:99px;background:#1d0b4540;position:relative;cursor:pointer;transition:background .2s}
 #menu input::after{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .2s}
 #menu input:checked{background:#d6246e}#menu input:checked::after{transform:translateX(17px)}
-.sort{display:flex;gap:6px;margin:0 0 6px}.sort button{border:0;border-radius:99px;padding:8px 16px;background:#1d0b4514;font-weight:600}.sort button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.sort{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.sort button{border:0;border-radius:99px;padding:8px 16px;background:#1d0b4514;font-weight:600}.sort button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 .body h3{position:sticky;top:64px;z-index:1;display:flex;justify-content:space-between;margin:14px 0 0;padding:8px 0;font-size:16px;font-weight:700;background:var(--cream);border-bottom:2px solid var(--ink)}.body h3 span{opacity:.6;font-weight:500}
 #tag{position:fixed;left:0;top:0;max-width:270px;padding:9px 14px 10px;border-radius:14px;background:var(--cream);color:var(--ink);pointer-events:none;font-weight:600;line-height:1.25;box-shadow:0 10px 30px #1d0b4566;will-change:transform}
 #tag small{display:block;font-weight:500;opacity:.72;margin-top:3px}

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { places, items, links } from '../content.js?v=7';
 import { createLandscape, inkHull } from './landscape.js?v=7';
-import { createArms } from './arms.js?v=3';
+import { createArms } from './arms.js?v=4';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), ease = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
@@ -28,16 +28,20 @@ const textHTML = t => { if (!t || !t.trim()) return ''; return '<div class="text
 const bar = (label, back) => `<div class="bar">${back ? '<button type="button" data-back>Back</button>' : ''}<b>${esc(label)}</b><button type="button" data-close aria-label="Close">✕</button></div>`;
 const order = Object.keys(KIND), listFor = id => items.filter(i => i.place === id && matches(i, filter)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 const row = (it, sub) => `<li><button type="button" data-i="${items.indexOf(it)}">${thumb(it) ? `<img class="th" src="${thumb(it)}" alt="" loading="lazy">` : `<span class="th" style="--c:${KIND[it.kind][1]}" aria-hidden="true">${esc(it.title[0])}</span>`}<span>${titleHTML(it.title)}<small><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${esc(sub)}${it.when ? `<span>${esc(it.when)}</span>` : ''}</small></span></button></li>`;
-let masterY = 0, master = null;                                                    // null, 'place' or 'kind' while the master list is in use
+let masterY = 0, master = null;                                                    // null, or one of SORTS while the master list is in use
 function showList(id) {
   const p = places[id], L = listFor(id); if (L.length === 1) return showItem(L[0], false);
   panel.innerHTML = bar('') + `<div class="body"><h2>${esc(p.name)}</h2><ul class="rows">` + L.map(it => row(it, it.org || kindName(it))).join('') + '</ul></div>'; reveal();
 }
+/* start date as a number, from 'Mar 2024', '2024' or 'Jun 2024 - Present' */
+const began = it => { const [, mo, y] = /^(?:([A-Z][a-z]{2}) )?(\d{4})/.exec(it.when || '') || []; return y ? +y + (mo ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(mo) / 36 + .01 : 0) : 0; };
+const byTime = dir => { const L = items.filter(began).sort((a, b) => dir * (began(a) - began(b))), g = new Map(); for (const i of L) { const y = Math.floor(began(i)); g.set(y, [...(g.get(y) || []), i]); } return [...g, ['No date', items.filter(i => !began(i))]].map(([k, v]) => [String(k), v]); };
+const SORTS = [['place', 'By location'], ['kind', 'By type'], ['time', 'By time'], ['reverse', 'By reverse time']];
 function showMaster(by, focus) {
-  master = by; openPlace = openPlace || '*'; const byName = (a, b) => a.localeCompare(b), groups = by === 'place'
+  master = by; openPlace = openPlace || '*'; const byName = (a, b) => a.localeCompare(b), groups = by === 'time' ? byTime(1) : by === 'reverse' ? byTime(-1) : by === 'place'
     ? Object.keys(places).sort((a, b) => byName(places[a].name, places[b].name)).map(k => [places[k].name, items.filter(i => i.place === k)])
     : FILTERS.slice(1).map(([k, n]) => [n, items.filter(i => matches(i, k)).sort((a, b) => byName(places[a.place].name, places[b.place].name))]);
-  panel.innerHTML = bar('') + `<div class="body"><h2>Master list</h2><div class="sort" role="group" aria-label="Sort by"><button type="button" data-sort="place" aria-pressed="${by === 'place'}">By location</button><button type="button" data-sort="kind" aria-pressed="${by === 'kind'}">By type</button></div>` + groups.filter(g => g[1].length).map(([n, L]) => `<section><h3>${esc(n)}<span>${L.length}</span></h3><ul class="rows">${L.map(it => row(it, by === 'place' ? it.org || kindName(it) : places[it.place].name)).join('')}</ul></section>`).join('') + '</div>'; reveal(); if (focus) panel.querySelector(`[data-sort=${by}]`).focus();
+  panel.innerHTML = bar('') + `<div class="body"><h2>Master list</h2><div class="sort" role="group" aria-label="Sort by">${SORTS.map(([k, n]) => `<button type="button" data-sort="${k}" aria-pressed="${by === k}">${n}</button>`).join('')}</div>` + groups.filter(g => g[1].length).map(([n, L]) => `<section><h3>${esc(n)}<span>${L.length}</span></h3><ul class="rows">${L.map(it => row(it, by === 'place' ? it.org || kindName(it) : places[it.place].name)).join('')}</ul></section>`).join('') + '</div>'; reveal(); if (focus) panel.querySelector(`[data-sort=${by}]`).focus();
 }
 function showItem(it, back) {
   let media = '';
