@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { places, items, links } from '../content.js?v=3';
-import { createLandscape, inkHull } from './landscape.js?v=4';
-import { createArms } from './arms.js?v=2';
+import { places, items, links } from '../content.js?v=4';
+import { createLandscape, inkHull } from './landscape.js?v=5';
+import { createArms } from './arms.js?v=3';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), ease = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KIND = { marketing: ['Marketing', '#b59cff'], consulting: ['Consulting', '#f0ff00'], video: ['Video', '#00f0ff'], job: ['Job', '#1dff2b'] };
-const FILTERS = [['all', 'All', '#ffffff'], ['marketing', 'Marketing', KIND.marketing[1]], ['consulting', 'Consulting', KIND.consulting[1]], ['video', 'Videos & Podcasts', KIND.video[1]], ['job', 'Jobs', KIND.job[1]], ['bev', 'Beverages', '#ffb21a']];
-const matches = (it, f) => f === 'all' || (f === 'bev' ? it.bev : it.kind === f || it.also === f);
+const KIND = { job: ['Job', '#1dff2b'], bev: ['Beverage Manufacturing', '#b59cff'], consulting: ['Consulting', '#f0ff00'], video: ['Video', '#00f0ff'] };
+const FILTERS = [['all', 'All', '#ffffff'], ['job', 'Jobs', KIND.job[1]], ['bev', 'Beverage Manufacturing', KIND.bev[1]], ['consulting', 'Consulting', KIND.consulting[1]], ['video', 'Videos & Podcasts', KIND.video[1]]];
+/* settings from the three-dot menu, remembered on this device */
+const opt = { hands: false, scene: false, still: false }; try { Object.assign(opt, JSON.parse(localStorage.getItem('portfolio-view') || '{}')); } catch {}
+const matches = (it, f) => f === 'all' || it.kind === f || it.also === f || (f === 'bev' && !!it.bev);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const titleHTML = s => esc(s).replace(/(^|\s)(#[^\s#]+)/g, '$1<span class="hash">$2</span>');
 const thumb = it => it.img || (it.youtube && `img/yt-${it.youtube}.jpg`);
@@ -23,10 +25,18 @@ $('#filters').innerHTML = FILTERS.map(([k, n, c]) => `<button type="button" data
 const panel = $('#panel'); let openPlace = null, filter = 'all', lastFocus = null;
 const textHTML = t => { if (!t || !t.trim()) return ''; return '<div class="text">' + t.trim().split(/\n\s*\n/).map(b => { const L = b.split('\n'); return L.every(l => /^\s*- /.test(l)) ? '<ul>' + L.map(l => `<li>${esc(l.replace(/^\s*- /, ''))}</li>`).join('') + '</ul>' : `<p>${esc(b)}</p>`; }).join('') + '</div>'; };
 const bar = (label, back) => `<div class="bar">${back ? '<button type="button" data-back>Back</button>' : ''}<b>${esc(label)}</b><button type="button" data-close aria-label="Close">✕</button></div>`;
-const listFor = id => items.filter(i => i.place === id && matches(i, filter));
+const order = Object.keys(KIND), listFor = id => items.filter(i => i.place === id && matches(i, filter)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+const row = (it, sub) => `<li><button type="button" data-i="${items.indexOf(it)}">${thumb(it) ? `<img class="th" src="${thumb(it)}" alt="" loading="lazy">` : `<span class="th" style="--c:${KIND[it.kind][1]}" aria-hidden="true">${esc(it.title[0])}</span>`}<span>${titleHTML(it.title)}<small><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${esc(sub)}</small></span></button></li>`;
+let masterY = 0, master = null;                                                    // null, 'place' or 'kind' while the master list is in use
 function showList(id) {
   const p = places[id], L = listFor(id); if (L.length === 1) return showItem(L[0], false);
-  panel.innerHTML = bar('') + `<div class="body"><h2>${esc(p.name)}</h2><ul class="rows">` + L.map(it => `<li><button type="button" data-i="${items.indexOf(it)}">${thumb(it) ? `<img class="th" src="${thumb(it)}" alt="" loading="lazy">` : `<span class="th" style="--c:${KIND[it.kind][1]}"></span>`}<span>${titleHTML(it.title)}<small><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${it.org ? esc(it.org) : KIND[it.kind][0]}</small></span></button></li>`).join('') + '</ul></div>'; reveal();
+  panel.innerHTML = bar('') + `<div class="body"><h2>${esc(p.name)}</h2><ul class="rows">` + L.map(it => row(it, it.org || KIND[it.kind][0])).join('') + '</ul></div>'; reveal();
+}
+function showMaster(by, focus) {
+  master = by; openPlace = openPlace || '*'; const byName = (a, b) => a.localeCompare(b), groups = by === 'place'
+    ? Object.keys(places).sort((a, b) => byName(places[a].name, places[b].name)).map(k => [places[k].name, items.filter(i => i.place === k)])
+    : FILTERS.slice(1).map(([k, n]) => [n, items.filter(i => matches(i, k)).sort((a, b) => byName(places[a.place].name, places[b.place].name))]);
+  panel.innerHTML = bar('') + `<div class="body"><h2>Master list</h2><div class="sort" role="group" aria-label="Sort by"><button type="button" data-sort="place" aria-pressed="${by === 'place'}">By location</button><button type="button" data-sort="kind" aria-pressed="${by === 'kind'}">By type</button></div>` + groups.filter(g => g[1].length).map(([n, L]) => `<section><h3>${esc(n)}<span>${L.length}</span></h3><ul class="rows">${L.map(it => row(it, by === 'place' ? it.org || KIND[it.kind][0] : places[it.place].name)).join('')}</ul></section>`).join('') + '</div>'; reveal(); if (focus) panel.querySelector(`[data-sort=${by}]`).focus();
 }
 function showItem(it, back) {
   let media = '';
@@ -34,15 +44,22 @@ function showItem(it, back) {
   else if (it.img && !it.link) media = `<div class="media doc"><img src="${it.img}" alt="${esc(it.org || '')}"></div>`;
   else if (it.img && !it.gallery) media = `<a class="media doc" href="${it.link}" target="_blank" rel="noopener" tabindex="-1"><img src="${it.img}" alt=""></a>`;
   const go = it.link ? `<a class="go" href="${it.link}" target="_blank" rel="noopener">${/docs\.google/.test(it.link) ? 'Open the document' : /\.pdf$/.test(it.link) ? 'Open the PDF' : /instagram/.test(it.link) ? 'Open Instagram' : /linkedin/.test(it.link) ? 'Open LinkedIn' : 'Open the channel'}</a>` : '';
-  panel.innerHTML = bar(back ? places[it.place].name : '', back) + `<div class="body">${media}<h2>${titleHTML(it.title)}</h2><p class="meta">${it.org ? `<span>${esc(it.org)}</span>` : ''}${it.when ? `<span>${esc(it.when)}</span>` : ''}<span>${esc(places[it.place].name)}</span><span><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${KIND[it.kind][0]}</span></p>${textHTML(it.text)}${go}${it.gallery ? `<div class="gallery">${it.gallery.map(g => `<img src="${g}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`; reveal();
+  panel.innerHTML = bar(back ? (master ? 'Master list' : places[it.place].name) : '', back) + `<div class="body">${media}<h2>${titleHTML(it.title)}</h2><p class="meta">${it.org ? `<span>${esc(it.org)}</span>` : ''}${it.when ? `<span>${esc(it.when)}</span>` : ''}<span>${esc(places[it.place].name)}</span><span><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${KIND[it.kind][0]}</span></p>${textHTML(it.text)}${go}${it.gallery ? `<div class="gallery">${it.gallery.map(g => `<img src="${g}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`; reveal();
 }
 function reveal() { if (!panel.classList.contains('open')) lastFocus = document.activeElement; panel.classList.add('open'); panel.inert = false; panel.scrollTop = 0; panel.querySelector('[data-back],[data-close]').focus({ preventScroll: true }); }
-function openAt(id) { openPlace = id; showList(id); tour.pause(); tour.stopAt(id); }
-function closePanel() { if (!openPlace) return; openPlace = null; panel.classList.remove('open'); panel.inert = true; panel.querySelectorAll('iframe').forEach(f => f.remove()); (lastFocus || $('#stage')).focus?.({ preventScroll: true }); tour.pause(5); }
+function openAt(id) { master = null; openPlace = id; showList(id); tour.pause(); tour.stopAt(id); }
+function closePanel() { if (!openPlace) return; openPlace = master = null; panel.classList.remove('open'); panel.inert = true; panel.querySelectorAll('iframe').forEach(f => f.remove()); (lastFocus || $('#stage')).focus?.({ preventScroll: true }); tour.pause(5); }
 panel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  if ('close' in b.dataset) closePanel(); else if ('back' in b.dataset) showList(openPlace); else if (b.dataset.i) showItem(items[b.dataset.i], true);
+  if ('close' in b.dataset) closePanel(); else if (b.dataset.sort) showMaster(b.dataset.sort, true); else if ('back' in b.dataset) { if (!master) showList(openPlace); else { showMaster(master); panel.scrollTop = masterY; } }
+  else if (b.dataset.i) { const it = items[b.dataset.i]; if (master) { masterY = panel.scrollTop; if (filter !== 'all') setFilter('all'); openPlace = it.place; tour.pause(); tour.stopAt(it.place); } showItem(it, true); }
   else if (b.dataset.yt) { const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = 'Video'; const d = document.createElement('div'); d.className = b.className.replace('play', ''); d.append(f); b.replaceWith(d); } });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#credits').open) closePanel(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#credits').open) { if (!$('#menu').hidden) { menu(false); $('#dots').focus(); } else closePanel(); } });
+
+/* ── three-dot menu ── */
+const menu = on => { $('#menu').hidden = !on; $('#dots').setAttribute('aria-expanded', on); };
+$('#dots').onclick = () => menu($('#menu').hidden); addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#dots')) menu(false); });
+$('#masterBtn').onclick = () => { menu(false); openPlace = null; tour.pause(); showMaster('place'); };
+document.querySelectorAll('#menu input').forEach(c => { c.checked = opt[c.name]; c.onchange = () => { opt[c.name] = c.checked; applyOpt(); try { localStorage.setItem('portfolio-view', JSON.stringify(opt)); } catch {} }; });
 
 /* ── renderer ── */
 const canvas = $('#stage'); let renderer;
@@ -104,7 +121,7 @@ const tour = {
   ids() { return Object.values(pins).filter(p => p.on).map(p => p.id); },
   pause(extra = 11) { this.idle = extra; if (this.mode === 'stop') this.mode = 'wait'; },
   stopAt(id) { const l = latLng(pins[id].base); this.goal = { lat: clamp(l.lat, -62, 62), lng: l.lng }; if (this.mode === 'fly') { this.mode = 'wait'; trail.visible = false; } this.at = id; this.ring(id); },
-  ring(id) { const c = new THREE.Color(KIND[listFor(id)[0]?.kind || 'marketing'][1]); globe.ringsData([{ lat: places[id].lat, lng: places[id].lng, rgb: [c.r, c.g, c.b].map(v => Math.pow(v, 1 / 2.2) * 255 | 0).join() }]); },
+  ring(id) { if (opt.still) return globe.ringsData([]); const c = new THREE.Color(KIND[listFor(id)[0]?.kind || 'job'][1]); globe.ringsData([{ lat: places[id].lat, lng: places[id].lng, rgb: [c.r, c.g, c.b].map(v => Math.pow(v, 1 / 2.2) * 255 | 0).join() }]); },
   restart() { this.seen = []; this.mode = 'wait'; this.idle = .4; this.at = null; this.goal = null; trail.visible = false; globe.ringsData([]); },
   next() { const all = this.ids(); if (all.length === 1) return all[0] === this.at ? null : all[0]; let left = all.filter(i => !this.seen.includes(i) && i !== this.at); if (!left.length) { this.seen = []; left = all.filter(i => i !== this.at); }
     const from = pins[this.at]?.base || dirOf(view.lat, view.lng); const far = left.filter(i => pins[i].base.angleTo(from) > .3); return (far.length ? far : left).sort((a, b) => pins[a].base.angleTo(from) - pins[b].base.angleTo(from))[Math.floor(Math.random() * min(3, (far.length || left.length)))]; },
@@ -113,7 +130,7 @@ const tour = {
     const curve = new THREE.CatmullRomCurve3(Array.from({ length: 60 }, (_, i) => this.pt(i / 59))); trail.geometry.dispose(); trail.geometry = new THREE.TubeGeometry(curve, 160, .55, 8); trailM.uniforms.n.value = Math.round(ang * R / 3.6); trailM.uniforms.o.value = 1; trail.visible = true; this.dur = 2.6 + ang * 2.3; this.to = to; this.t = 0; this.mode = 'fly'; globe.ringsData([]); },
   arrive(id) { this.at = id; this.seen.push(id); this.mode = 'stop'; this.t = 0; this.ring(id); },
   update(dt) {
-    if (openPlace) return; if (this.idle > 0) { this.idle -= dt; if (this.mode !== 'fly') return; }
+    if (openPlace || opt.still) return; if (this.idle > 0) { this.idle -= dt; if (this.mode !== 'fly') return; }
     this.t += dt; if (this.mode === 'wait') { const n = this.next(); if (n) this.fly(n); else this.idle = 3; }
     else if (this.mode === 'fly') { const u = ease(this.t / this.dur); trailM.uniforms.p.value = u; if (!drag && this.idle <= 0) this.goal = latLng(this.pt(min(1, u + .06)).normalize()); if (this.t >= this.dur) { this.idle <= 0 ? this.arrive(this.to) : (this.mode = 'wait', this.at = this.to); } }
     else if (this.mode === 'stop' && this.t > (calm ? 7 : 3.8)) { this.mode = 'wait'; }
@@ -121,18 +138,21 @@ const tour = {
 };
 
 /* ── pointer: drag to spin, pinch or wheel to zoom, click to poke things ── */
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(9, 9), pts = new Map(); let drag = false, moved = 0, pinch = 0; const mouse = { x: 0, y: 0 };
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(9, 9), pts = new Map(); let drag = false, grabbed = 'globe', moved = 0, pinch = 0; const mouse = { x: 0, y: 0 };
 const ndc = e => ptr.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
 const globeHit = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), hitM); globeRoot.add(globeHit);
 function pick() {
-  ray.setFromCamera(ptr, arms.cam); const a = ray.intersectObjects(arms.hits, false)[0]; if (a) return { arm: a.object.userData.arm };
-  ray.setFromCamera(ptr, camera); const H = ray.intersectObjects([globeHit, star, ...Object.values(pins).filter(p => p.on).map(p => p.hit), ...land.clickable], false).filter(h => !(h.object === star && !pins[star.userData.pin].on))[0]; if (!H) return null;
+  ray.setFromCamera(ptr, arms.cam); const a = !opt.hands && ray.intersectObjects(arms.hits, false)[0]; if (a) return { arm: a.object.userData.arm };
+  ray.setFromCamera(ptr, camera); const H = ray.intersectObjects([globeHit, star, ...Object.values(pins).filter(p => p.on).map(p => p.hit), ...(opt.scene ? [] : land.clickable)], false).filter(h => !(h.object === star && !pins[star.userData.pin].on))[0]; if (!H) return null;
   if (H.object.userData.pin) return { pin: H.object.userData.pin }; if (H.object === globeHit) return { globe: true }; return { react: H.object.userData.react, hit: H };
 }
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = true; moved = 0; pinch = 0; view.vlat = view.vlng = 0; });
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { ndc(e); const h = pick(); grabbed = opt.scene || (h && !h.react) ? 'globe' : 'scene'; } drag = true; moved = 0; pinch = 0; view.vlat = view.vlng = 0; });
 canvas.addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; ndc(e); const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.tz = clamp(view.tz * pinch / d, .5, 1.25); pinch = d; moved = 99; return; }
-  moved += abs(dx) + abs(dy); if (moved < 7) return; canvas.classList.add('drag'); tour.goal = null; tour.pause(); const k = .2 * view.zoom * 800 / innerHeight; view.lng -= dx * k; view.lat = clamp(view.lat + dy * k, -86, 86); view.vlng = -dx * k * 60; view.vlat = dy * k * 60; });
+  moved += abs(dx) + abs(dy); if (moved < 7) return; canvas.classList.add('drag'); tour.goal = null; tour.pause(); const k = .2 * view.zoom * 800 / innerHeight; let a = -dx * k, b = dy * k;
+  /* whatever was grabbed follows the finger. The scenery is on the far side of the pivot, so it turns the other way, and at its own scale */
+  if (grabbed === 'scene') { const q = 50 / innerHeight; a = dx * q; b = -dy * min(k * 2, q / land.slope(view.lat)); }
+  view.lng += a; view.lat = clamp(view.lat + b, -86, 86); view.vlng = a * 60; view.vlat = b * 60; });
 const up = e => { if (!pts.delete(e.pointerId)) return; if (pts.size) { pinch = 0; return; } drag = false; canvas.classList.remove('drag'); if (moved >= 7 || e.type === 'pointercancel') return; ndc(e); const h = pick();
   if (h?.pin) openAt(h.pin); else if (h && 'arm' in h) { arms.arms[h.arm].act === 'idle' ? arms.cheers() : 0; } else if (h?.react) h.react(h.hit); else if (openPlace) closePanel(); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => ptr.set(9, 9));
@@ -142,11 +162,14 @@ canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [0, -12], Arrow
 let W = 0, Hh = 0, baseD = 44;
 const resize = () => { W = innerWidth; Hh = innerHeight; renderer.setSize(W, Hh, false); camera.aspect = W / Hh; baseD = max(43, 11.6 / (Math.tan(19 * RAD) * camera.aspect)); arms.resize(W, Hh); }; addEventListener('resize', resize); resize();
 
+const plain = new THREE.Color('#33206b');
+function applyOpt() { land.root.visible = !opt.scene; scene.background = opt.scene ? plain : null; if (opt.still) { tour.mode = 'wait'; trail.visible = false; tour.goal = openPlace ? tour.goal : null; view.vlat = view.vlng = 0; globe.ringsData([]); } }
+
 /* ── loop ── */
 const starQ = new THREE.Quaternion(), starR = new THREE.Quaternion(), starE = new THREE.Euler();
-const v3 = new THREE.Vector3(), camP = new THREE.Vector3(), prevP = new THREE.Vector3(); let last = performance.now(), T = 0, slow = 0, frames = 0, hoverTick = 0, px = 0, py = 0;
+const v3 = new THREE.Vector3(), camP = new THREE.Vector3(), prevP = new THREE.Vector3(); let last = performance.now(), T = 0, S = 0, slow = 0, frames = 0, hoverTick = 0, px = 0, py = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = min(.05, max(.001, raw)); T += dt;
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = min(.05, max(.001, raw)); T += dt; if (!opt.still) S += dt;
   if (++frames > 60 && raw < .5) { slow = slow * .97 + raw * .03; if (slow > .03 && ratio > .8) { ratio = max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(W, Hh, false); slow = .016; frames = 0; } }
   tour.update(dt);
   if (tour.goal && !drag) { const k = 1 - exp(-dt * 2.6); view.lng += wrap(tour.goal.lng - view.lng) * k; view.lat += (tour.goal.lat - view.lat) * k; }
@@ -155,16 +178,16 @@ function frame(now) {
   view.zoom += (view.tz * (openPlace ? .84 : tour.mode === 'stop' ? .93 : 1) - view.zoom) * (1 - exp(-dt * 2.2));
   px += (mouse.x - px) * .04; py += (mouse.y - py) * .04; const D = baseD * view.zoom; camera.position.set(px * 2.2, GY + 1.6 - py * 1.1, D); camera.lookAt(0, GY - 1.7 * view.zoom, 0);
   const narrow = W <= 760, tgt = openPlace ? 1 : 0; view.shift += (tgt - view.shift) * (1 - exp(-dt * 5)); camera.setViewOffset(W, Hh, narrow ? 0 : view.shift * 235, narrow ? view.shift * Hh * .28 : 0, W, Hh);
-  land.orbit(view.lng, view.lat, GY, D); land.update(calm ? dt * .25 : dt, T); 
-  star.quaternion.copy(star.parent.getWorldQuaternion(starQ)).invert().multiply(starR.setFromEuler(starE.set(0, sin(T * 1.6) * .7, sin(T * .9) * .12))); star.visible = pins[star.userData.pin].on;
+  land.orbit(view.lng, view.lat, GY, D); if (!opt.scene) land.update(calm ? dt * .25 : dt, S); 
+  star.quaternion.copy(star.parent.getWorldQuaternion(starQ)).invert().multiply(starR.setFromEuler(starE.set(0, sin(S * 1.6) * .7, sin(S * .9) * .12))); star.visible = pins[star.userData.pin].on;
   for (const id in pins) { const p = pins[id], s = !p.on ? 0 : id === hover ? 1.4 : id === tour.at && tour.mode !== 'fly' ? 1.28 : 1; p.s += (s - p.s) * (1 - exp(-dt * 11)); p.g.visible = p.s > .02; p.head.scale.setScalar(max(.001, p.s)); p.g.children[0].scale.set(p.s, 1, p.s); }
   if (++hoverTick % 4 === 0 && !drag && matchMedia('(hover:hover)').matches) { const h = abs(ptr.x) <= 1 ? pick() : null; hover = h?.pin || null; canvas.classList.toggle('point', !!h && !h.globe); }
   const show = hover || (!openPlace && tour.mode === 'stop' && tour.at); let vis = false;
   if (show && pins[show]?.on) { const p = pins[show]; p.head.getWorldPosition(v3); camP.copy(p.d).applyQuaternion(spin.quaternion); if (camP.z > .2) { vis = true; v3.project(camera); const key = show + filter; if (tag.dataset.k !== key) { const L = listFor(show); tag.dataset.k = key; tag.innerHTML = L.length === 1 ? `${titleHTML(L[0].title)}<small>${esc(places[show].name)}</small>` : esc(places[show].name); } tag.hidden = false; const x = clamp((v3.x + 1) / 2 * W + 22, 8, W - tag.offsetWidth - 8), y = clamp((1 - v3.y) / 2 * Hh - tag.offsetHeight - 14, 8, Hh - 90); tag.style.transform = `translate(${x}px,${y}px)`; } } if (!vis) tag.hidden = true;
-  arms.update(dt, T, calm);
-  renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(arms.scene, arms.cam);
+  if (!opt.hands) arms.update(dt, T, calm || opt.still);
+  renderer.clear(); renderer.render(scene, camera); if (!opt.hands) { renderer.clearDepth(); renderer.render(arms.scene, arms.cam); }
 }
 await document.fonts.ready; setFilter('all'); renderer.compile(scene, camera); progress(100);
-tour.at = Object.keys(places).find(k => places[k].home); { const l = latLng(pins[tour.at].base); view.lat = l.lat - 4; view.lng = l.lng - 24; tour.goal = l; tour.arrive(tour.at); }
+tour.at = Object.keys(places).find(k => places[k].home); { const l = latLng(pins[tour.at].base); view.lat = l.lat - 4; view.lng = l.lng - 24; tour.goal = l; tour.arrive(tour.at); } if (opt.still) tour.mode = 'wait'; applyOpt(); if (opt.still) tour.goal = latLng(pins[tour.at].base);
 requestAnimationFrame(t => { last = t; frame(t); }); setTimeout(() => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 900); }, 200);
-if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene };
+if (/^(localhost|127\.)/.test(location.hostname)) window.__dbg = { view, tour, arms, pins, land, openAt, closePanel, setFilter, renderer, camera, scene, opt };

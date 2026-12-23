@@ -118,16 +118,17 @@ export async function createArms(env) {
     const fair = side < 0, mat = skinMaterial(fair ? '#e9a884' : '#a9673f', fair ? '#e2543f' : '#8e2f1c'); skin.material = mat; skin.frustumCulled = false;
     const nailM = new THREE.MeshPhysicalMaterial({ color: fair ? '#f6c4b2' : '#d99a80', roughness: .25, clearcoat: .8 }), nailG = new THREE.SphereGeometry(1, 16, 12);
     for (const f of [...F.map(f => f + '-finger-'), 'thumb-']) { const d = bones[f + 'phalanx-distal'], t = bones[f + 'tip'], n = new THREE.Mesh(nailG, nailM), s = f[0] === 't' ? 1.3 : f[0] === 'p' ? .8 : 1; n.scale.set(.0051 * s, .0016, .0062 * s); const L0 = t.position.clone(); n.position.copy(L0).multiplyScalar(.72); n.position.y += f[0] === 't' ? .0078 : .0061; d.add(n); }
-    const curl = { index: [.62, .86, .62], middle: [.66, .9, .62], ring: [.68, .86, .55], pinky: [.62, .66, .4] };
+    /* solved against the glass profile so every finger rests on the outside of it, thumb across the front */
+    const curl = { index: [.12, 1.106, -.051], middle: [.365, .768, .504], ring: [.29, .483, .791], pinky: [.106, .09, .956] };
     const rest = {}; for (const k in bones) rest[k] = bones[k].quaternion.clone();
     const pose = g => { for (const f of F) curl[f].forEach((a, i) => { const b = bones[`${f}-finger-phalanx-${['proximal', 'intermediate', 'distal'][i]}`]; b.quaternion.copy(rest[b.name]); b.rotateX(-a * g); });
-      const [tm, tp, td] = ['metacarpal', 'phalanx-proximal', 'phalanx-distal'].map(s => bones['thumb-' + s]); [tm, tp, td].forEach(b => b.quaternion.copy(rest[b.name])); tm.rotateY(-side * .28); tm.rotateZ(side * .1); tp.rotateX(-.22 * g); td.rotateX(-.3 * g); };
+      const [tm, tp, td] = ['metacarpal', 'phalanx-proximal', 'phalanx-distal'].map(s => bones['thumb-' + s]); [tm, tp, td].forEach(b => b.quaternion.copy(rest[b.name])); tm.rotateX(.133); tm.rotateY(side * .646); tm.rotateZ(-side * .31); tp.rotateX(-.905 * g); td.rotateX(-.027 * g); };
     pose(1);
 
     /* hand frame → glass frame */
     const S = 10.8, holder = new THREE.Group(), inner = new THREE.Group(); inner.add(hand); hand.scale.setScalar(S);
     inner.matrixAutoUpdate = true; inner.quaternion.setFromRotationMatrix(tmpM.makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0)));
-    const off = new THREE.Vector3(side * -.017 * S, -.052 * S, .012 * S).applyQuaternion(inner.quaternion); inner.position.copy(off).negate(); holder.add(inner); holder.position.y = .74; holder.rotation.y = side * .95;
+    inner.position.set(side * .251, .073, .474); holder.add(inner); holder.position.y = .74; holder.rotation.y = side * .95;
     const rig = new THREE.Group(); rig.add(holder); scene.add(rig);
     const glass = new THREE.Mesh(glassG, glassM); glass.renderOrder = 5; rig.add(glass);
     const beer = new Beer(), bm = makeBeerMeshes(beer); bm.beerM.uniforms.tone.value.set(side < 0 ? '#ffa816' : '#e8651a'); rig.add(bm.wall, bm.foam);

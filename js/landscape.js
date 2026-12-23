@@ -167,6 +167,7 @@ export function createLandscape(scene) {
   return { clickable, burst, root,
     /* same heading as the globe, degree for degree. Up and down is eased: gentle over the inhabited latitudes so the
        horizon stays in view, then all the way over the top (ground) or underneath (sky). */
+    slope: lat => .08 + 3.68 * (abs(lat) / 90) ** 3,
     orbit(lng, lat, y, dist) { const x = abs(lat) / 90; let p = lat * (.08 + .92 * x * x * x) * PI / 180; p = max(p, -Math.asin(min(1, (G - 9) / dist))); root.position.y = y; root.rotation.set(p, -lng * PI / 180, 0, 'XYZ'); },
     update(dt, t) { T.value = t; for (const f of tickers) f(dt, t); for (const p of props) if (p.tick) p.tick(dt, t); } };
 }

@@ -5,8 +5,8 @@
      1. If its place isn't in `places` yet, add it (name, lat, lng).
      2. Add a line to `items`.
 
-   kind : 'marketing' | 'consulting' | 'video' | 'job'
-   bev  : true if it should show under the "Beverages" filter
+   kind : 'job' | 'bev' | 'consulting' | 'video'
+   bev  : true if it should also show under "Beverage Manufacturing"
    text : your long text. Use `backticks`; a blank line starts a new
           paragraph, and a line starting with "- " becomes a bullet.
    Optional: youtube:'VIDEO_ID', short:true, link:'https://…',
@@ -39,19 +39,29 @@ export const places = {
   mumbai:       { name: 'Mumbai, India', lat: 19.08, lng: 72.88 },
   hyderabad:    { name: 'Hyderabad, India', lat: 17.39, lng: 78.49 },
   seoul:        { name: 'Seoul, South Korea', lat: 37.57, lng: 126.98 },
-  nemo:         { name: 'Point Nemo', lat: -48.88, lng: -123.39 },   // things without a place
+  germany:      { name: 'Germany', lat: 50.6, lng: 9.7 },
+  stonehenge:   { name: 'Stonehenge, United Kingdom', lat: 51.18, lng: -1.83 },
+  sweden:       { name: 'Sweden', lat: 59.33, lng: 18.07 },
+  lithuania:    { name: 'Lithuania', lat: 54.69, lng: 25.28 },
+  vietnam:      { name: 'Vietnam', lat: 21.03, lng: 105.85 },
+  taipei:       { name: 'Taipei, Taiwan', lat: 25.03, lng: 121.57 },
+  lima:         { name: 'Lima, Peru', lat: -12.05, lng: -77.04 },
+  buffalo:      { name: 'Buffalo, New York', lat: 42.89, lng: -78.88 },
+  memphis:      { name: 'Memphis, Tennessee', lat: 35.15, lng: -90.05 },
+  newhaven:     { name: 'New Haven, Connecticut', lat: 41.31, lng: -72.93 },
+  austinmn:     { name: 'Austin, Minnesota', lat: 43.67, lng: -92.97 },
 };
 
 const doc = id => `https://docs.google.com/document/d/${id}/edit?usp=sharing`;
 
 export const items = [
-  /* ── Marketing ── */
-  { place: 'breese', kind: 'marketing', bev: true, title: 'Advertisements I designed for Excel Bottling Company',
+  /* ── Beverage manufacturing ── */
+  { place: 'breese', kind: 'bev', bev: true, title: 'Advertisements I designed for Excel Bottling Company',
     link: 'files/excel-advertisements.pdf', img: 'img/ads.jpg',
     gallery: [1, 2, 3, 4, 9, 10, 11, 12, 13].map(n => `img/ad-${n}.jpg`), text: `` },
-  { place: 'breese', kind: 'marketing', also: 'video', bev: true, title: 'Excel Bottling Company Factory tour I helped Direct, Edit, and Produced',
+  { place: 'breese', kind: 'video', bev: true, title: 'Excel Bottling Company Factory tour I helped Direct, Edit, and Produced',
     youtube: 'Xl9Lo6q0IuA', text: `` },
-  { place: 'berlin', kind: 'marketing', bev: true, title: 'Senior Thesis - Creating a Beverage Start-up',
+  { place: 'berlin', kind: 'bev', bev: true, title: 'Senior Thesis - Creating a Beverage Start-up',
     link: doc('1clqmeWpiAKVKgTm-UV-qym5sylss6RbJs7amuv5WUI4'), img: 'img/thesis.jpg', text: `` },
 
   /* ── Consulting ── */
@@ -74,38 +84,73 @@ export const items = [
   { place: 'kabul', kind: 'consulting', title: 'Report: McDonalds in Afghanistan',
     link: doc('1HiZW4EoxCXMa618TIO_RfQp82eY2oPLG0NRBGHI1wTs'), img: 'img/mcdonalds.jpg', text: `` },
 
+  /* independent projects (text from LinkedIn) */
+  { place: 'boston', kind: 'consulting', title: 'Lucky Day Frozen Desserts', org: 'Independent Consulting', when: '2025',
+    text: `For a top-9-allergen-free frozen dessert company, I diagnosed profitability challenges, navigating stakeholder buy-in hurdles by iterating profitability strategies. This ultimately uncovered cost and efficiency opportunities, boosting throughput 180%.` },
+  { place: 'boston', kind: 'consulting', bev: true, title: 'Start-up functional beverage company (under NDA)', org: 'Independent Consulting', when: '2025',
+    text: `Advised start-up functional beverage company on co-manufacture strategy, provided resources, and recommended co-packers for when their volume grows significantly.` },
+  { place: 'stlouis', kind: 'consulting', title: 'DNA Polymerase Technology', org: 'Independent Consulting', when: '2025',
+    text: `Translated complex technical topics into clear digital strategy through new SEO, advertising, and direct-to-consumer and social media strategy driving a 1,900%+ increase in web traffic for biotech client.` },
+  { place: 'germany', kind: 'consulting', title: 'Model NATO Germany', org: 'Independent Consulting', when: '2024',
+    text: `Created SEO, social media, and merchandising strategy and designs, leading to 200+ conference participants for a national security conference.` },
+  { place: 'hyderabad', kind: 'consulting', title: 'Abhihaara Textiles', org: 'Independent Consulting', when: '2023',
+    text: `Built social media strategy and style guide for textile manufacturer in India.` },
+  { place: 'taipei', kind: 'consulting', title: 'Taiwan Board of Education and Meta Partnership', org: 'Independent Consulting', when: '2022',
+    text: `Constructed gap analysis to develop use cases of Metaverse technology in Taiwan. Presented to groups of students, educators, and politicians on use cases of VR in the education sector in Taiwan.` },
+
   /* ── Videos and podcasts ── */
   { place: 'seoul', kind: 'video', title: 'First of 7 Documentaries I directed, edited, and produced in Seoul, Korea', youtube: 'j0gAhPhf1Ow', text: `` },
-  { place: 'boston', kind: 'video', bev: true, title: 'The search for the best beer in Boston', youtube: 'Iuan_IhchBo', text: `` },
-  { place: 'waco', kind: 'video', bev: true, title: 'Pabst Blue Ribbon is the Dr. Pepper of Beers', youtube: 'BK0cmkokFTE', text: `` },
-  { place: 'toronto', kind: 'video', bev: true, title: 'Should We Bring Back Orbitz? (Or its key ingredient)', youtube: 'isQdXM4E840', text: `` },
-  { place: 'prague', kind: 'video', bev: true, short: true, title: '2 liter beer be like #beer #czech #czechrepublic #liter #brew #brewing #ipa #lager #bottling', youtube: '2xW0qFGBwVY', text: `` },
-  { place: 'munich', kind: 'video', bev: true, short: true, title: 'Why is Oktoberfest beer in the US different than Germany? #beverage #germany #oktoberfest #beer', youtube: 'e9ron4TZf1A', text: `` },
-  { place: 'london', kind: 'video', bev: true, short: true, title: 'Why does British Yerba Mate suck? #argentina #yerbamate #beverage', youtube: 'pZOdNCaG36M', text: `` },
-  { place: 'london', kind: 'video', bev: true, short: true, title: 'New CBD and THC beverages rock the UK and US markets', youtube: '0WzcDk_ZUO0', text: `` },
+  { place: 'boston', kind: 'video', title: 'The search for the best beer in Boston', youtube: 'Iuan_IhchBo', text: `` },
+  { place: 'waco', kind: 'video', title: 'Pabst Blue Ribbon is the Dr. Pepper of Beers', youtube: 'BK0cmkokFTE', text: `` },
+  { place: 'toronto', kind: 'video', title: 'Should We Bring Back Orbitz? (Or its key ingredient)', youtube: 'isQdXM4E840', text: `` },
+  { place: 'prague', kind: 'video', short: true, title: '2 liter beer be like #beer #czech #czechrepublic #liter #brew #brewing #ipa #lager #bottling', youtube: '2xW0qFGBwVY', text: `` },
+  { place: 'munich', kind: 'video', short: true, title: 'Why is Oktoberfest beer in the US different than Germany? #beverage #germany #oktoberfest #beer', youtube: 'e9ron4TZf1A', text: `` },
+  { place: 'london', kind: 'video', short: true, title: 'Why does British Yerba Mate suck? #argentina #yerbamate #beverage', youtube: 'pZOdNCaG36M', text: `` },
+  { place: 'london', kind: 'video', short: true, title: 'New CBD and THC beverages rock the UK and US markets', youtube: '0WzcDk_ZUO0', text: `` },
 
   { place: 'boston', kind: 'video', title: 'Teaching my Brother how AI really Works', youtube: 'B5gCbu93z0U', text: `` },
   { place: 'boston', kind: 'video', title: 'The Bizarre Story of the Building of the Boston Public Library', youtube: 'sLEk-cRzlgw', text: `` },
 
-  /* ── More videos, then Point Nemo: no natural place ── */
-  { place: 'boston', kind: 'video', bev: true, title: "Video on Why Coffee Forms Stable Foams but Tea can't", youtube: 'VY5qz314l24', text: `` },
-  { place: 'boston', kind: 'video', bev: true, title: 'Video about the History of Women in the Brewing Industry', youtube: 'rW2BsycJbr8', text: `` },
-  { place: 'boston', kind: 'video', bev: true, title: 'The Secret Better Instant Coffee', youtube: 'bfK0x_-I80A', text: `` },
+  /* One Day: Minerva documentaries */
+  { place: 'taipei', kind: 'video', title: 'ONE DAY - Day in the Life of Minerva University Students: Taipei, Taiwan- DOCUMENTARY', youtube: '-JCiViQ9xjw', text: `` },
+  { place: 'hyderabad', kind: 'video', title: 'ONE DAY - Day in the Life of Minerva University Students: Hyderabad, India - DOCUMENTARY', youtube: 'jty5rvO5RFs', text: `` },
+  { place: 'buenosaires', kind: 'video', title: 'One Day: Life of Minerva Students University in Buenos Aires, Argentina - DOCUMENTARY', youtube: 'RN44yWNpLu4', text: `` },
+  { place: 'london', kind: 'video', title: 'ONE DAY- Life of Students at Minerva University in London, UK DOCUMENTARY', youtube: '1SwyUrvvR4A', text: `` },
+  { place: 'berlin', kind: 'video', title: 'ONE DAY: Life of Minerva University Students in Berlin & San Francisco DOCUMENTARY', youtube: '6Q_IzNZDZuo', text: `` },
+
+  /* from my own channel */
+  { place: 'austinmn', kind: 'video', title: 'My application to drive the Planters Peanut Nut-Mobile', youtube: 'hO-pXSquHkg', text: `` },
+  { place: 'stonehenge', kind: 'video', title: "The History of Stonehenge('s lichen)", youtube: 'P9XdFtTjWhA', text: `` },
+  { place: 'lima', kind: 'video', title: 'My Peru Vlog: Machu Picchu, Rainbow Mountain, Lima, Catacombs', youtube: '02tLtFh5PTA', text: `` },
+  { place: 'hyderabad', kind: 'video', title: 'I living in Hyderabad, India for 4 months | study abroad advice', youtube: 'fjg3-NZBJes', text: `` },
+  { place: 'taipei', kind: 'video', title: 'TAIWAN 🇹🇼 🧋 🥢 and USA 🇺🇸 ❄️ 🍔 and INDIA 🇮🇳 🛺 🌶  in 60 DAYS | study abroad', youtube: 'XAhZgp0KEWM', text: `` },
+  { place: 'taipei', kind: 'video', title: 'Study abroad in Taiwan - A real look into Taiwanese life', youtube: '6APf7mZVvsg', text: `` },
+  { place: 'seoul', kind: 'video', title: 'Semester abroad in Seoul | tips and tricks for living abroad in Korea', youtube: 'DzylkHtGyQI', text: `` },
+
+  /* 3 Questions podcast, pinned to where each guest is from */
+  { place: 'germany', kind: 'video', title: 'How to be a rule-following punk and what to hold onto from the past | 3 Questions with Jan', youtube: 'lwyWZk1P9YY', text: `` },
+  { place: 'germany', kind: 'video', title: 'How do we fix the poly-crisis and why have elderly friends | 3 Questions with Lucille', youtube: 'V_EPcxyJjx4', text: `` },
+  { place: 'memphis', kind: 'video', title: 'Why do People like Bingo and How to Garner Respect | Three Questions with Cameron', youtube: '4YoXWJcjU4A', text: `` },
+  { place: 'lithuania', kind: 'video', title: "What is 'Quality' and How to Win Professional Handball", youtube: 'dByL6jxzKhU', text: `` },
+  { place: 'stlouis', kind: 'video', title: 'What is the third best animal and why do planes fly | 3 Questions', youtube: 'A59coR3Gixg', text: `` },
+  { place: 'sweden', kind: 'video', title: "How subjective is science and what's the worst animal? | 3 Questions", youtube: 'ek-CoZUVjFI', text: `` },
+  { place: 'newhaven', kind: 'video', title: 'Where is Consciousness Stored in the Brain, and Being Happy Despite Chronic Pain | 3 Questions', youtube: 'FKBv87OHjtI', text: `` },
+  { place: 'stlouis', kind: 'video', title: 'Seed Oils, Corn Oils, and Joe Pilates | 3 questions episode 3 with Gen', youtube: '-1JIN7dTDDM', text: `` },
+  { place: 'buffalo', kind: 'video', title: 'Incredibles, the Void, Books, and Travel - 3 Questions ft Stephanie', youtube: 'Dnc9cEpeksE', text: `` },
+  { place: 'vietnam', kind: 'video', title: 'Utilitarianism, Korea Post-Covid, and Coffee Shops: Three Questions Podcast Ep. 1', youtube: 'lgswzHgM3ek', text: `` },
+
+  /* ── Shorts ── */
+  { place: 'boston', kind: 'video', title: "Video on Why Coffee Forms Stable Foams but Tea can't", youtube: 'VY5qz314l24', text: `` },
+  { place: 'boston', kind: 'video', title: 'Video about the History of Women in the Brewing Industry', youtube: 'rW2BsycJbr8', text: `` },
+  { place: 'boston', kind: 'video', title: 'The Secret Better Instant Coffee', youtube: 'bfK0x_-I80A', text: `` },
   { place: 'berlin', kind: 'video', title: "why it's so hard to build a following online -  Video", youtube: 'tNe_HsAq_as', text: `` },
-  { place: 'nemo', kind: 'marketing', also: 'video', bev: true, title: 'Beverages and Bottling short form video channel', link: 'https://youtube.com/@beveragesandbottling', img: 'img/channel.jpg', text: `` },
-  { place: 'nemo', kind: 'marketing', also: 'video', bev: true, title: 'Beverages and Bottling on Instagram', link: 'https://www.instagram.com/beveragesandbottling/', img: 'img/channel.jpg', text: `` },
   ...[
-    ['UB_XOYqm8Ao', '#recap2024 #soda #coffee #tea #beer #wine #beverage #bottling'],
-    ['f7ziK4Ha_4Y', 'How Canning works: part 1 #sodafacts #beverage #beer #bottling #canning #preservation #soda #trivia', 'breese'],
-    ['b-V1fiehZgU', 'How canning works: Part 2 #beverage #beer #trivia #sodafacts #soda #canning #preservingfood', 'breese'],
-    ['xTaFz2qza60', 'Bottling day is the best day #beverage #beer #ipa #brewery', 'stlouis'],
-    ['ttYK64xQ1O8', "Do you know the top 5 best-selling sodas? Let's find out #trivia #quiz #soda #beverage"],
-    ['WcY30DNm8os', 'Other People VS Me Working On My Thesis #thesis #beverage #bottling #beer'],
-    ['eBe0kG-BxNs', 'Does it taste like Oreo, Coke, or Battery Acid?'],
-    ['6nWs-dngoPA', 'Bottling day for my IPA #beer #beverage #homebrew #homebrewing #beer #ipa #craftbeer', 'stlouis'],
-    ['fsf8LFukkL8', 'What category of beverage is Celcius? #beverages #celsius #bottling #soda #beverage #drink #drinks'],
+    ['f7ziK4Ha_4Y', 'How Canning works: part 1 #sodafacts #beverage #beer #bottling #canning #preservation #soda #trivia', 'breese', true],
+    ['b-V1fiehZgU', 'How canning works: Part 2 #beverage #beer #trivia #sodafacts #soda #canning #preservingfood', 'breese', true],
+    ['xTaFz2qza60', 'Bottling day is the best day #beverage #beer #ipa #brewery', 'stlouis', true],
+    ['6nWs-dngoPA', 'Bottling day for my IPA #beer #beverage #homebrew #homebrewing #beer #ipa #craftbeer', 'stlouis', true],
     ['gVO_yxgaKJg', "Sprite's new packaging is looking sustainable and crisp", 'boston'],
-  ].map(([youtube, title, place = 'nemo']) => ({ place, kind: 'video', bev: true, short: true, title, youtube, text: `` })),
+  ].map(([youtube, title, place, bev]) => ({ place, bev, kind: 'video', short: true, title, youtube, text: `` })),
 
   /* ── Jobs (text from LinkedIn) ── */
   { place: 'boston', kind: 'job', bev: true, title: 'Data and Analytics Team Lead', org: 'Hendler Family Brewing Co.', img: 'img/logo-hendler.jpg', when: 'Sep 2026 - Present',
@@ -113,14 +158,7 @@ export const items = [
   { place: 'boston', kind: 'job', bev: true, title: 'Internal Systems Engineer', org: 'Hendler Family Brewing Co.', img: 'img/logo-hendler.jpg', when: 'Jan 2026 - Present',
     text: `I’m designing and operating internal tools across Hendler Family Brewing Company (owners of Jack’s Abby, Wormtown, Night Shift, and more), bringing cutting-edge technology to one of the largest breweries in the United States. I’m making operational, financial, and marketing data more useful by building dashboards and automations that tie actions to results by working closely with founders and teams across brewing, sales, hospitality, finance, and operations to continuously improve how the business runs.` },
   { place: 'boston', kind: 'job', also: 'consulting', title: 'Operations and Growth Consultant', img: 'img/linkedin.jpg', link: links.linkedin, org: 'Independent Consulting', when: 'Sep 2022 - Present',
-    text: `I perform operations and growth consulting for small businesses across 3 continents. Below are some selected projects and results:
-
-- For a top-9-allergen-free frozen dessert company, I diagnosed profitability challenges, navigating stakeholder buy-in hurdles by iterating profitability strategies. This ultimately uncovered cost and efficiency opportunities, boosting throughput 180% (Lucky Day Frozen Desserts, 2025).
-- Advised start-up functional beverage company on co-manufacture strategy, provided resources, and recommended co-packers for when their volume grows significantly (under NDA, 2025).
-- Translated complex technical topics into clear digital strategy through new SEO, advertising, and direct-to-consumer and social media strategy driving a 1,900%+ increase in web traffic for biotech client (DNA Polymerase Technology, 2025).
-- Created SEO, social media, and merchandising strategy and designs, leading to 200+ conference participants for a national security conference (Model NATO Germany, 2024).
-- Built social media strategy and style guide for textile manufacturer in India (Abhihaara Textiles, 2023).
-- Constructed gap analysis to develop use cases of Metaverse technology in Taiwan. Presented to groups of students, educators, and politicians on use cases of VR in the education sector in Taiwan (Taiwan Board of Education and Meta Partnership, 2022).` },
+    text: `I perform operations and growth consulting for small businesses across 3 continents.` },
   { place: 'breese', kind: 'job', bev: true, title: 'Operations and Marketing Rotational Program', org: 'Excel Bottling & Brewing Company', img: 'img/logo-excel.jpg', when: 'Apr 2024 - Sep 2024',
     text: `I interned at Excel Bottling to develop a preventative maintenance program, do marketing, and learn about the beverage industry. Excel is a mid-sized, family-owned beverage company specializing in pure cane sugar sodas such as Ski and Frostie, beers, and teas, as well as co-packing for other brands. By the end of the internship, I had learned their ERP, worked on the line and in the brewery, made billboards and videos, and did sampling events.
 
