@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ethan Willick</title>
+<meta name="description" content="Ethan Willick's portfolio, on a globe.">
+<meta name="theme-color" content="#2a0f5e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 12h15v14a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4z' fill='%23ffb21a'/><path d='M22 15h3a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-3' fill='none' stroke='%23ffb21a' stroke-width='3'/><circle cx='10' cy='10' r='5' fill='%23fff'/><circle cx='17' cy='8' r='6' fill='%23fff'/><circle cx='22' cy='11' r='4' fill='%23fff'/></svg>">
+<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="stage" tabindex="0" aria-label="Interactive globe. Drag to spin it, click a pin to open it."></canvas>
+<header>
+  <h1>Ethan Willick</h1>
+  <nav id="filters" aria-label="Filter pins"></nav>
+</header>
+<div id="tag" hidden></div>
+<aside id="panel" aria-live="polite" inert></aside>
+<footer id="links"></footer>
+<button id="creditsBtn" type="button">Credits</button>
+<dialog id="credits">
+  <h2>Credits</h2>
+  <p>Globe: <a href="https://github.com/vasturiano/three-globe">three-globe</a> (the engine inside Globe.GL) on <a href="https://threejs.org">three.js</a>, MIT. Physics: <a href="https://github.com/pmndrs/cannon-es">cannon-es</a>, MIT. Map data: Natural Earth, public domain.</p>
+  <p>Hands: <a href="https://github.com/immersive-web/webxr-input-profiles">WebXR Input Profiles</a>, MIT.</p>
+  <p>Airplanes from Poly Pizza, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY</a>: <a href="https://poly.pizza/m/9Ev6pklkSYp">Airplane</a> by jeremy, <a href="https://poly.pizza/m/6Y6MQye_n1h">Dog in plane</a> by Nikki Morin, and <a href="https://poly.pizza/m/2eG17I-VDiG">Airplane</a>, <a href="https://poly.pizza/m/6D4MwQoxK-K">Airplane</a>, <a href="https://poly.pizza/m/8VysVKMXN2J">Airplane</a> by Poly by Google.</p>
+  <p>Fonts: Shrikhand and Familjen Grotesk, SIL Open Font License.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<div id="loading"><span>Ethan Willick</span><i></i></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
