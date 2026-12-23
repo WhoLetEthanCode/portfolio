@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { places, items, links } from '../content.js?v=3';
-import { createLandscape, inkHull } from './landscape.js?v=3';
+import { createLandscape, inkHull } from './landscape.js?v=4';
 import { createArms } from './arms.js?v=2';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
@@ -50,7 +50,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) { $('#loading').remove(); const d = document.createElement('div'); d.className = 'fallback'; d.innerHTML = items.map(i => `<a href="${i.link || (i.youtube ? 'https://youtu.be/' + i.youtube : '#')}">${esc(i.title)} (${esc(places[i.place].name)})</a>`).join(''); document.body.append(d); throw e; }
 renderer.autoClear = false; let ratio = min(devicePixelRatio, 1.75); renderer.setPixelRatio(ratio);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 1, .5, 700);
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 900);
 const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), .03).texture; scene.environment = env; scene.environmentIntensity = .4;
 scene.add(new THREE.HemisphereLight('#ffd7f0', '#7a2f9a', 1.7)); const sunL = new THREE.DirectionalLight('#ffe0a8', 2.6); sunL.position.set(-30, 32, 22); scene.add(sunL); const back = new THREE.DirectionalLight('#ff5fae', 1.6); back.position.set(30, 5, -30); scene.add(back);
 const land = createLandscape(scene);
@@ -132,12 +132,12 @@ function pick() {
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = true; moved = 0; pinch = 0; view.vlat = view.vlng = 0; });
 canvas.addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; ndc(e); const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) view.tz = clamp(view.tz * pinch / d, .5, 1.25); pinch = d; moved = 99; return; }
-  moved += abs(dx) + abs(dy); if (moved < 7) return; canvas.classList.add('drag'); tour.goal = null; tour.pause(); const k = .2 * view.zoom * 800 / innerHeight; view.lng -= dx * k; view.lat = clamp(view.lat + dy * k, -80, 80); view.vlng = -dx * k * 60; view.vlat = dy * k * 60; });
+  moved += abs(dx) + abs(dy); if (moved < 7) return; canvas.classList.add('drag'); tour.goal = null; tour.pause(); const k = .2 * view.zoom * 800 / innerHeight; view.lng -= dx * k; view.lat = clamp(view.lat + dy * k, -86, 86); view.vlng = -dx * k * 60; view.vlat = dy * k * 60; });
 const up = e => { if (!pts.delete(e.pointerId)) return; if (pts.size) { pinch = 0; return; } drag = false; canvas.classList.remove('drag'); if (moved >= 7 || e.type === 'pointercancel') return; ndc(e); const h = pick();
   if (h?.pin) openAt(h.pin); else if (h && 'arm' in h) { arms.arms[h.arm].act === 'idle' ? arms.cheers() : 0; } else if (h?.react) h.react(h.hit); else if (openPlace) closePanel(); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => ptr.set(9, 9));
 canvas.addEventListener('wheel', e => { e.preventDefault(); view.tz = clamp(view.tz * exp(e.deltaY * .0012), .5, 1.25); tour.pause(6); }, { passive: false });
-canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [10, 0], ArrowDown: [-10, 0] }[e.key]; if (k) { tour.pause(); tour.goal = { lat: clamp(view.lat + k[0], -80, 80), lng: view.lng + k[1] }; } else if (e.key === 'Enter') { const l = dirOf(view.lat, view.lng), c = tour.ids().sort((a, b) => pins[a].base.angleTo(l) - pins[b].base.angleTo(l))[0]; if (c) openAt(c); } });
+canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [10, 0], ArrowDown: [-10, 0] }[e.key]; if (k) { tour.pause(); tour.goal = { lat: clamp(view.lat + k[0], -86, 86), lng: view.lng + k[1] }; } else if (e.key === 'Enter') { const l = dirOf(view.lat, view.lng), c = tour.ids().sort((a, b) => pins[a].base.angleTo(l) - pins[b].base.angleTo(l))[0]; if (c) openAt(c); } });
 
 let W = 0, Hh = 0, baseD = 44;
 const resize = () => { W = innerWidth; Hh = innerHeight; renderer.setSize(W, Hh, false); camera.aspect = W / Hh; baseD = max(43, 11.6 / (Math.tan(19 * RAD) * camera.aspect)); arms.resize(W, Hh); }; addEventListener('resize', resize); resize();
@@ -150,12 +150,12 @@ function frame(now) {
   if (++frames > 60 && raw < .5) { slow = slow * .97 + raw * .03; if (slow > .03 && ratio > .8) { ratio = max(.8, ratio * .82); renderer.setPixelRatio(ratio); renderer.setSize(W, Hh, false); slow = .016; frames = 0; } }
   tour.update(dt);
   if (tour.goal && !drag) { const k = 1 - exp(-dt * 2.6); view.lng += wrap(tour.goal.lng - view.lng) * k; view.lat += (tour.goal.lat - view.lat) * k; }
-  else if (!drag) { view.lng += view.vlng * dt; view.lat = clamp(view.lat + view.vlat * dt, -80, 80); const f = exp(-2.6 * dt); view.vlng *= f; view.vlat *= f; }
+  else if (!drag) { view.lng += view.vlng * dt; view.lat = clamp(view.lat + view.vlat * dt, -86, 86); const f = exp(-2.6 * dt); view.vlng *= f; view.vlat *= f; }
   spin.rotation.set((view.lat - 6) * RAD, -view.lng * RAD, 0, 'XYZ');
   view.zoom += (view.tz * (openPlace ? .84 : tour.mode === 'stop' ? .93 : 1) - view.zoom) * (1 - exp(-dt * 2.2));
   px += (mouse.x - px) * .04; py += (mouse.y - py) * .04; const D = baseD * view.zoom; camera.position.set(px * 2.2, GY + 1.6 - py * 1.1, D); camera.lookAt(0, GY - 1.7 * view.zoom, 0);
   const narrow = W <= 760, tgt = openPlace ? 1 : 0; view.shift += (tgt - view.shift) * (1 - exp(-dt * 5)); camera.setViewOffset(W, Hh, narrow ? 0 : view.shift * 235, narrow ? view.shift * Hh * .28 : 0, W, Hh);
-  land.roll(view.lng, view.lat, calm ? .1 : 1 / 3); land.update(calm ? dt * .25 : dt, T); 
+  land.orbit(view.lng, view.lat, GY, D); land.update(calm ? dt * .25 : dt, T); 
   star.quaternion.copy(star.parent.getWorldQuaternion(starQ)).invert().multiply(starR.setFromEuler(starE.set(0, sin(T * 1.6) * .7, sin(T * .9) * .12))); star.visible = pins[star.userData.pin].on;
   for (const id in pins) { const p = pins[id], s = !p.on ? 0 : id === hover ? 1.4 : id === tour.at && tour.mode !== 'fly' ? 1.28 : 1; p.s += (s - p.s) * (1 - exp(-dt * 11)); p.g.visible = p.s > .02; p.head.scale.setScalar(max(.001, p.s)); p.g.children[0].scale.set(p.s, 1, p.s); }
   if (++hoverTick % 4 === 0 && !drag && matchMedia('(hover:hover)').matches) { const h = abs(ptr.x) <= 1 ? pick() : null; hover = h?.pin || null; canvas.classList.toggle('point', !!h && !h.globe); }
