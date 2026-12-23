@@ -6,11 +6,12 @@
      2. Add a line to `items`.
 
    kind : 'job' | 'bev' | 'consulting' | 'video'
+   podcast : true to label a 'video' item "Podcast"
    bev  : true if it should also show under "Beverage Manufacturing"
    text : your long text. Use `backticks`; a blank line starts a new
           paragraph, and a line starting with "- " becomes a bullet.
    Optional: youtube:'VIDEO_ID', short:true, link:'https://…',
-             img:'img/file.jpg', gallery:['img/a.jpg', …], when:'2024'
+             img:'img/file.jpg', gallery:['img/a.jpg', …], when:'Mar 2024' (month and year, or just the year)
    ─────────────────────────────────────────────────────────────── */
 
 export const links = {
@@ -21,7 +22,6 @@ export const links = {
 export const places = {
   boston:       { name: 'Boston, Massachusetts', lat: 42.36, lng: -71.06, home: true },
   breese:       { name: 'Breese, Illinois', lat: 38.61, lng: -89.53 },
-  carlyle:      { name: 'Carlyle, Illinois', lat: 38.61, lng: -89.37 },
   missouri:     { name: 'Missouri, United States', lat: 38.2, lng: -92.75 },
   waco:         { name: 'Waco, Texas', lat: 31.55, lng: -97.15 },
   stlouis:      { name: 'St. Louis, Missouri', lat: 38.63, lng: -90.2 },
@@ -57,32 +57,32 @@ const doc = id => `https://docs.google.com/document/d/${id}/edit?usp=sharing`;
 export const items = [
   /* ── Beverage manufacturing ── */
   { place: 'breese', kind: 'bev', bev: true, title: 'Advertisements I designed for Excel Bottling Company',
-    link: 'files/excel-advertisements.pdf', img: 'img/ads.jpg',
+    link: 'files/excel-advertisements.pdf', when: '2024', img: 'img/ads.jpg',
     gallery: [1, 2, 3, 4, 9, 10, 11, 12, 13].map(n => `img/ad-${n}.jpg`), text: `` },
   { place: 'breese', kind: 'video', bev: true, title: 'Excel Bottling Company Factory tour I helped Direct, Edit, and Produced',
-    youtube: 'Xl9Lo6q0IuA', text: `` },
+    youtube: 'Xl9Lo6q0IuA', when: 'Aug 2024', text: `` },
   { place: 'berlin', kind: 'bev', bev: true, title: 'Senior Thesis - Creating a Beverage Start-up',
-    link: doc('1clqmeWpiAKVKgTm-UV-qym5sylss6RbJs7amuv5WUI4'), img: 'img/thesis.jpg', text: `` },
+    link: doc('1clqmeWpiAKVKgTm-UV-qym5sylss6RbJs7amuv5WUI4'), when: 'Apr 2025', img: 'img/thesis.jpg', text: `` },
 
   /* ── Consulting ── */
   { place: 'mumbai', kind: 'consulting', bev: true, title: 'Analysis of the growth of Budweiser Beats, an Indian non-alcoholic beverage',
-    link: doc('1N9i8EQd4_7pfP_zwu5I4KEjI35SUG3y5XHLsv-GU01k'), img: 'img/beats.jpg', text: `` },
+    link: doc('1N9i8EQd4_7pfP_zwu5I4KEjI35SUG3y5XHLsv-GU01k'), when: 'Apr 2023', img: 'img/beats.jpg', text: `` },
   { place: 'mumbai', kind: 'consulting', bev: true, title: 'Report: Indian Non-Alcoholic Beer Market Gap Analysis',
     link: doc('1N9i8EQd4_7pfP_zwu5I4KEjI35SUG3y5XHLsv-GU01k'), img: 'img/gap.jpg', text: `` },
   { place: 'leuven', kind: 'consulting', bev: true, title: 'AB InBev Revenue Forecasting with Triple Exponential Smoothing',
-    link: doc('1EXPfXiss5kwlbxCjTOEKQVurPbjPuq05Gf9u4PT5tIs'), img: 'img/forecast.jpg', text: `` },
+    link: doc('1EXPfXiss5kwlbxCjTOEKQVurPbjPuq05Gf9u4PT5tIs'), when: 'Feb 2024', img: 'img/forecast.jpg', text: `` },
   { place: 'buenosaires', kind: 'consulting', bev: true, title: 'Aluminum Bottle Re-Design',
-    link: doc('12VRzNSiOyywrPnqaCLUGfkzSv6Wtg5aX-ba4xBCcC9o'), img: 'img/bottle.jpg', text: `` },
+    link: doc('12VRzNSiOyywrPnqaCLUGfkzSv6Wtg5aX-ba4xBCcC9o'), when: 'Dec 2023', img: 'img/bottle.jpg', text: `` },
   { place: 'hyderabad', kind: 'consulting', bev: true, title: 'Operational Analysis of Waltair, a local Indian Coffee shop we worked with',
-    link: doc('1GQDY5uCOL5GUUgEjrI72paR3TO2xkk6AlvyqgkNUwy0'), img: 'img/waltair.jpg', text: `` },
+    link: doc('1GQDY5uCOL5GUUgEjrI72paR3TO2xkk6AlvyqgkNUwy0'), when: 'Mar 2023', img: 'img/waltair.jpg', text: `` },
   { place: 'johannesburg', kind: 'consulting', bev: true, title: 'AB InBev M&A with SAB Miller Financial Analysis',
-    link: doc('1-BD18yVSSlvHy0AAeeCkyAaKsLRIGcr3ZffvapRJHIc'), img: 'img/sabmiller.jpg', text: `` },
+    link: doc('1-BD18yVSSlvHy0AAeeCkyAaKsLRIGcr3ZffvapRJHIc'), when: 'Dec 2022', img: 'img/sabmiller.jpg', text: `` },
   { place: 'copenhagen', kind: 'consulting', bev: true, title: 'Carlsberg Organizational Structure Analysis',
-    link: doc('1bU82cbn2ZXx-EL2-7ZgZcyJUiBJZON1mMj1iDKfGXdg'), img: 'img/carlsberg.jpg', text: `` },
+    link: doc('1bU82cbn2ZXx-EL2-7ZgZcyJUiBJZON1mMj1iDKfGXdg'), when: 'Feb 2023', img: 'img/carlsberg.jpg', text: `` },
   { place: 'seoul', kind: 'consulting', title: 'Report: Emirates Airlines Social Marketing in Korea',
-    link: doc('1kKitGEGY9-F9NfiOpKOweJFnbBXHFf0jPVvRtKgobcA'), img: 'img/emirates.jpg', text: `` },
+    link: doc('1kKitGEGY9-F9NfiOpKOweJFnbBXHFf0jPVvRtKgobcA'), when: 'Mar 2023', img: 'img/emirates.jpg', text: `` },
   { place: 'kabul', kind: 'consulting', title: 'Report: McDonalds in Afghanistan',
-    link: doc('1HiZW4EoxCXMa618TIO_RfQp82eY2oPLG0NRBGHI1wTs'), img: 'img/mcdonalds.jpg', text: `` },
+    link: doc('1HiZW4EoxCXMa618TIO_RfQp82eY2oPLG0NRBGHI1wTs'), when: 'Feb 2023', img: 'img/mcdonalds.jpg', text: `` },
 
   /* independent projects (text from LinkedIn) */
   { place: 'boston', kind: 'consulting', title: 'Lucky Day Frozen Desserts', org: 'Independent Consulting', when: '2025',
@@ -99,58 +99,60 @@ export const items = [
     text: `Constructed gap analysis to develop use cases of Metaverse technology in Taiwan. Presented to groups of students, educators, and politicians on use cases of VR in the education sector in Taiwan.` },
 
   /* ── Videos and podcasts ── */
-  { place: 'seoul', kind: 'video', title: 'First of 7 Documentaries I directed, edited, and produced in Seoul, Korea', youtube: 'j0gAhPhf1Ow', text: `` },
-  { place: 'boston', kind: 'video', title: 'The search for the best beer in Boston', youtube: 'Iuan_IhchBo', text: `` },
-  { place: 'waco', kind: 'video', title: 'Pabst Blue Ribbon is the Dr. Pepper of Beers', youtube: 'BK0cmkokFTE', text: `` },
-  { place: 'toronto', kind: 'video', title: 'Should We Bring Back Orbitz? (Or its key ingredient)', youtube: 'isQdXM4E840', text: `` },
-  { place: 'prague', kind: 'video', short: true, title: '2 liter beer be like #beer #czech #czechrepublic #liter #brew #brewing #ipa #lager #bottling', youtube: '2xW0qFGBwVY', text: `` },
-  { place: 'munich', kind: 'video', short: true, title: 'Why is Oktoberfest beer in the US different than Germany? #beverage #germany #oktoberfest #beer', youtube: 'e9ron4TZf1A', text: `` },
-  { place: 'london', kind: 'video', short: true, title: 'Why does British Yerba Mate suck? #argentina #yerbamate #beverage', youtube: 'pZOdNCaG36M', text: `` },
-  { place: 'london', kind: 'video', short: true, title: 'New CBD and THC beverages rock the UK and US markets', youtube: '0WzcDk_ZUO0', text: `` },
+  { place: 'seoul', kind: 'video', title: 'First of 7 Documentaries I directed, edited, and produced in Seoul, Korea', youtube: 'j0gAhPhf1Ow', when: 'Oct 2022', text: `` },
+  { place: 'boston', kind: 'video', title: 'The search for the best beer in Boston', youtube: 'Iuan_IhchBo', when: 'Feb 2026', text: `` },
+  { place: 'waco', kind: 'video', title: 'Pabst Blue Ribbon is the Dr. Pepper of Beers', youtube: 'BK0cmkokFTE', when: 'Jun 2026', text: `` },
+  { place: 'toronto', kind: 'video', title: 'Should We Bring Back Orbitz? (Or its key ingredient)', youtube: 'isQdXM4E840', when: 'Feb 2026', text: `` },
+  { place: 'prague', kind: 'video', short: true, title: '2 liter beer be like #beer #czech #czechrepublic #liter #brew #brewing #ipa #lager #bottling', youtube: '2xW0qFGBwVY', when: 'Dec 2024', text: `` },
+  { place: 'munich', kind: 'video', short: true, title: 'Why is Oktoberfest beer in the US different than Germany? #beverage #germany #oktoberfest #beer', youtube: 'e9ron4TZf1A', when: 'Oct 2024', text: `` },
+  { place: 'london', kind: 'video', short: true, title: 'Why does British Yerba Mate suck? #argentina #yerbamate #beverage', youtube: 'pZOdNCaG36M', when: 'Mar 2024', text: `` },
+  { place: 'london', kind: 'video', short: true, title: 'New CBD and THC beverages rock the UK and US markets', youtube: '0WzcDk_ZUO0', when: 'Feb 2024', text: `` },
 
-  { place: 'boston', kind: 'video', title: 'Teaching my Brother how AI really Works', youtube: 'B5gCbu93z0U', text: `` },
-  { place: 'boston', kind: 'video', title: 'The Bizarre Story of the Building of the Boston Public Library', youtube: 'sLEk-cRzlgw', text: `` },
+  { place: 'boston', kind: 'video', title: 'Teaching my Brother how AI really Works', youtube: 'B5gCbu93z0U', when: 'Sep 2026', text: `` },
+  { place: 'boston', kind: 'video', title: 'The Bizarre Story of the Building of the Boston Public Library', youtube: 'sLEk-cRzlgw', when: 'Oct 2025', text: `` },
 
   /* One Day: Minerva documentaries */
-  { place: 'taipei', kind: 'video', title: 'ONE DAY - Day in the Life of Minerva University Students: Taipei, Taiwan- DOCUMENTARY', youtube: '-JCiViQ9xjw', text: `` },
-  { place: 'hyderabad', kind: 'video', title: 'ONE DAY - Day in the Life of Minerva University Students: Hyderabad, India - DOCUMENTARY', youtube: 'jty5rvO5RFs', text: `` },
-  { place: 'buenosaires', kind: 'video', title: 'One Day: Life of Minerva Students University in Buenos Aires, Argentina - DOCUMENTARY', youtube: 'RN44yWNpLu4', text: `` },
-  { place: 'london', kind: 'video', title: 'ONE DAY- Life of Students at Minerva University in London, UK DOCUMENTARY', youtube: '1SwyUrvvR4A', text: `` },
-  { place: 'berlin', kind: 'video', title: 'ONE DAY: Life of Minerva University Students in Berlin & San Francisco DOCUMENTARY', youtube: '6Q_IzNZDZuo', text: `` },
+  { place: 'taipei', kind: 'video', title: 'ONE DAY - Day in the Life of Minerva University Students: Taipei, Taiwan- DOCUMENTARY', youtube: '-JCiViQ9xjw', when: 'Mar 2024', text: `` },
+  { place: 'hyderabad', kind: 'video', title: 'ONE DAY - Day in the Life of Minerva University Students: Hyderabad, India - DOCUMENTARY', youtube: 'jty5rvO5RFs', when: 'Mar 2024', text: `` },
+  { place: 'buenosaires', kind: 'video', podcast: true, title: 'HAUNTED By the PAST: Finding the Lady Ghost & Other Spirits in Recoleta Cemetery', when: 'Dec 2023',
+    img: 'img/recoleta.jpg', link: 'https://www.stephaniefroebel.com/walking-tour', text: `` },
+  { place: 'buenosaires', kind: 'video', title: 'One Day: Life of Minerva Students University in Buenos Aires, Argentina - DOCUMENTARY', youtube: 'RN44yWNpLu4', when: 'Nov 2024', text: `` },
+  { place: 'london', kind: 'video', title: 'ONE DAY- Life of Students at Minerva University in London, UK DOCUMENTARY', youtube: '1SwyUrvvR4A', when: 'Mar 2025', text: `` },
+  { place: 'berlin', kind: 'video', title: 'ONE DAY: Life of Minerva University Students in Berlin & San Francisco DOCUMENTARY', youtube: '6Q_IzNZDZuo', when: 'May 2025', text: `` },
 
   /* from my own channel */
-  { place: 'austinmn', kind: 'video', title: 'My application to drive the Planters Peanut Nut-Mobile', youtube: 'hO-pXSquHkg', text: `` },
-  { place: 'stonehenge', kind: 'video', title: "The History of Stonehenge('s lichen)", youtube: 'P9XdFtTjWhA', text: `` },
-  { place: 'lima', kind: 'video', title: 'My Peru Vlog: Machu Picchu, Rainbow Mountain, Lima, Catacombs', youtube: '02tLtFh5PTA', text: `` },
-  { place: 'hyderabad', kind: 'video', title: 'I living in Hyderabad, India for 4 months | study abroad advice', youtube: 'fjg3-NZBJes', text: `` },
-  { place: 'taipei', kind: 'video', title: 'TAIWAN 🇹🇼 🧋 🥢 and USA 🇺🇸 ❄️ 🍔 and INDIA 🇮🇳 🛺 🌶  in 60 DAYS | study abroad', youtube: 'XAhZgp0KEWM', text: `` },
-  { place: 'taipei', kind: 'video', title: 'Study abroad in Taiwan - A real look into Taiwanese life', youtube: '6APf7mZVvsg', text: `` },
-  { place: 'seoul', kind: 'video', title: 'Semester abroad in Seoul | tips and tricks for living abroad in Korea', youtube: 'DzylkHtGyQI', text: `` },
+  { place: 'austinmn', kind: 'video', title: 'My application to drive the Planters Peanut Nut-Mobile', youtube: 'hO-pXSquHkg', when: 'Jan 2025', text: `` },
+  { place: 'stonehenge', kind: 'video', title: "The History of Stonehenge('s lichen)", youtube: 'P9XdFtTjWhA', when: 'May 2024', text: `` },
+  { place: 'lima', kind: 'video', title: 'My Peru Vlog: Machu Picchu, Rainbow Mountain, Lima, Catacombs', youtube: '02tLtFh5PTA', when: 'Sep 2023', text: `` },
+  { place: 'hyderabad', kind: 'video', title: 'I living in Hyderabad, India for 4 months | study abroad advice', youtube: 'fjg3-NZBJes', when: 'Apr 2023', text: `` },
+  { place: 'taipei', kind: 'video', title: 'TAIWAN 🇹🇼 🧋 🥢 and USA 🇺🇸 ❄️ 🍔 and INDIA 🇮🇳 🛺 🌶  in 60 DAYS | study abroad', youtube: 'XAhZgp0KEWM', when: 'Feb 2023', text: `` },
+  { place: 'taipei', kind: 'video', title: 'Study abroad in Taiwan - A real look into Taiwanese life', youtube: '6APf7mZVvsg', when: 'Oct 2022', text: `` },
+  { place: 'seoul', kind: 'video', title: 'Semester abroad in Seoul | tips and tricks for living abroad in Korea', youtube: 'DzylkHtGyQI', when: 'Mar 2022', text: `` },
 
   /* 3 Questions podcast, pinned to where each guest is from */
-  { place: 'germany', kind: 'video', title: 'How to be a rule-following punk and what to hold onto from the past | 3 Questions with Jan', youtube: 'lwyWZk1P9YY', text: `` },
-  { place: 'germany', kind: 'video', title: 'How do we fix the poly-crisis and why have elderly friends | 3 Questions with Lucille', youtube: 'V_EPcxyJjx4', text: `` },
-  { place: 'memphis', kind: 'video', title: 'Why do People like Bingo and How to Garner Respect | Three Questions with Cameron', youtube: '4YoXWJcjU4A', text: `` },
-  { place: 'lithuania', kind: 'video', title: "What is 'Quality' and How to Win Professional Handball", youtube: 'dByL6jxzKhU', text: `` },
-  { place: 'stlouis', kind: 'video', title: 'What is the third best animal and why do planes fly | 3 Questions', youtube: 'A59coR3Gixg', text: `` },
-  { place: 'sweden', kind: 'video', title: "How subjective is science and what's the worst animal? | 3 Questions", youtube: 'ek-CoZUVjFI', text: `` },
-  { place: 'newhaven', kind: 'video', title: 'Where is Consciousness Stored in the Brain, and Being Happy Despite Chronic Pain | 3 Questions', youtube: 'FKBv87OHjtI', text: `` },
-  { place: 'stlouis', kind: 'video', title: 'Seed Oils, Corn Oils, and Joe Pilates | 3 questions episode 3 with Gen', youtube: '-1JIN7dTDDM', text: `` },
-  { place: 'buffalo', kind: 'video', title: 'Incredibles, the Void, Books, and Travel - 3 Questions ft Stephanie', youtube: 'Dnc9cEpeksE', text: `` },
-  { place: 'vietnam', kind: 'video', title: 'Utilitarianism, Korea Post-Covid, and Coffee Shops: Three Questions Podcast Ep. 1', youtube: 'lgswzHgM3ek', text: `` },
+  { place: 'germany', kind: 'video', podcast: true, title: 'How to be a rule-following punk and what to hold onto from the past | 3 Questions with Jan', youtube: 'lwyWZk1P9YY', when: 'Dec 2026', text: `` },
+  { place: 'germany', kind: 'video', podcast: true, title: 'How do we fix the poly-crisis and why have elderly friends | 3 Questions with Lucille', youtube: 'V_EPcxyJjx4', when: 'Oct 2026', text: `` },
+  { place: 'memphis', kind: 'video', podcast: true, title: 'Why do People like Bingo and How to Garner Respect | Three Questions with Cameron', youtube: '4YoXWJcjU4A', when: 'Sep 2026', text: `` },
+  { place: 'lithuania', kind: 'video', podcast: true, title: "What is 'Quality' and How to Win Professional Handball", youtube: 'dByL6jxzKhU', when: 'Sep 2026', text: `` },
+  { place: 'stlouis', kind: 'video', podcast: true, title: 'What is the third best animal and why do planes fly | 3 Questions', youtube: 'A59coR3Gixg', when: 'Aug 2026', text: `` },
+  { place: 'sweden', kind: 'video', podcast: true, title: "How subjective is science and what's the worst animal? | 3 Questions", youtube: 'ek-CoZUVjFI', when: 'Jul 2026', text: `` },
+  { place: 'newhaven', kind: 'video', podcast: true, title: 'Where is Consciousness Stored in the Brain, and Being Happy Despite Chronic Pain | 3 Questions', youtube: 'FKBv87OHjtI', when: 'Jun 2026', text: `` },
+  { place: 'stlouis', kind: 'video', podcast: true, title: 'Seed Oils, Corn Oils, and Joe Pilates | 3 questions episode 3 with Gen', youtube: '-1JIN7dTDDM', when: 'Apr 2026', text: `` },
+  { place: 'buffalo', kind: 'video', podcast: true, title: 'Incredibles, the Void, Books, and Travel - 3 Questions ft Stephanie', youtube: 'Dnc9cEpeksE', when: 'Mar 2026', text: `` },
+  { place: 'vietnam', kind: 'video', podcast: true, title: 'Utilitarianism, Korea Post-Covid, and Coffee Shops: Three Questions Podcast Ep. 1', youtube: 'lgswzHgM3ek', when: 'Mar 2026', text: `` },
 
   /* ── Shorts ── */
-  { place: 'boston', kind: 'video', title: "Video on Why Coffee Forms Stable Foams but Tea can't", youtube: 'VY5qz314l24', text: `` },
-  { place: 'boston', kind: 'video', title: 'Video about the History of Women in the Brewing Industry', youtube: 'rW2BsycJbr8', text: `` },
-  { place: 'boston', kind: 'video', title: 'The Secret Better Instant Coffee', youtube: 'bfK0x_-I80A', text: `` },
-  { place: 'berlin', kind: 'video', title: "why it's so hard to build a following online -  Video", youtube: 'tNe_HsAq_as', text: `` },
+  { place: 'boston', kind: 'video', title: "Video on Why Coffee Forms Stable Foams but Tea can't", youtube: 'VY5qz314l24', when: 'Sep 2025', text: `` },
+  { place: 'boston', kind: 'video', title: 'Video about the History of Women in the Brewing Industry', youtube: 'rW2BsycJbr8', when: 'Nov 2025', text: `` },
+  { place: 'boston', kind: 'video', title: 'The Secret Better Instant Coffee', youtube: 'bfK0x_-I80A', when: 'Jun 2026', text: `` },
+  { place: 'berlin', kind: 'video', title: "why it's so hard to build a following online -  Video", youtube: 'tNe_HsAq_as', when: 'Dec 2024', text: `` },
   ...[
-    ['f7ziK4Ha_4Y', 'How Canning works: part 1 #sodafacts #beverage #beer #bottling #canning #preservation #soda #trivia', 'breese', true],
-    ['b-V1fiehZgU', 'How canning works: Part 2 #beverage #beer #trivia #sodafacts #soda #canning #preservingfood', 'breese', true],
-    ['xTaFz2qza60', 'Bottling day is the best day #beverage #beer #ipa #brewery', 'stlouis', true],
-    ['6nWs-dngoPA', 'Bottling day for my IPA #beer #beverage #homebrew #homebrewing #beer #ipa #craftbeer', 'stlouis', true],
-    ['gVO_yxgaKJg', "Sprite's new packaging is looking sustainable and crisp", 'boston'],
-  ].map(([youtube, title, place, bev]) => ({ place, bev, kind: 'video', short: true, title, youtube, text: `` })),
+    ['f7ziK4Ha_4Y', 'How Canning works: part 1 #sodafacts #beverage #beer #bottling #canning #preservation #soda #trivia', 'breese', 'Dec 2024', true],
+    ['b-V1fiehZgU', 'How canning works: Part 2 #beverage #beer #trivia #sodafacts #soda #canning #preservingfood', 'breese', 'Dec 2024', true],
+    ['xTaFz2qza60', 'Bottling day is the best day #beverage #beer #ipa #brewery', 'stlouis', 'Dec 2024', true],
+    ['6nWs-dngoPA', 'Bottling day for my IPA #beer #beverage #homebrew #homebrewing #beer #ipa #craftbeer', 'stlouis', 'Jun 2024', true],
+    ['gVO_yxgaKJg', "Sprite's new packaging is looking sustainable and crisp", 'boston', 'Feb 2024'],
+  ].map(([youtube, title, place, when, bev]) => ({ place, when, bev, kind: 'video', short: true, title, youtube, text: `` })),
 
   /* ── Jobs (text from LinkedIn) ── */
   { place: 'boston', kind: 'job', bev: true, title: 'Data and Analytics Team Lead', org: 'Hendler Family Brewing Co.', img: 'img/logo-hendler.jpg', when: 'Sep 2026 - Present',
@@ -171,6 +173,4 @@ In my time there, I designed advertisements including billboards, Instagram post
     text: `I worked at a Summer Camp, planning and executing activities about international culture such as cooking Lithuanian food, doing Moroccan art, and learning Turkish dances. I also managed a team of 4 staff and anywhere from 20-300 campers at a time.` },
   { place: 'missouri', kind: 'job', title: 'Camp Counselor', org: 'JCC Camp Sabra', img: 'img/logo-sabra.jpg', when: 'Jun 2021 - Apr 2022',
     text: `I worked as a summer camp counselor, working with groups of 10-20 campers and leading activities.` },
-  { place: 'carlyle', kind: 'job', title: 'Chemistry Merit Badge Counselor', org: 'Camp Joy', img: 'img/logo-campjoy.jpg', when: 'Jun 2019 - Jul 2019',
-    text: `I worked as a merit badge counselor, leading a total of 80 campers through activities I planned and led about chemistry and nuclear science. At the end of the summer, I was awarded Best New Staff Member by Camp Administration.` },
 ];

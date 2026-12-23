@@ -11,7 +11,7 @@ const hash = (x, y = 0) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5453; 
 export const INK = '#1d0b45';
 const C = { cream: '#f8e6d0', coral: '#e8705f', teal: '#3f9fa5', mustard: '#ebb450', wine: '#a83a63', leaf: '#4f9a6b', hop: '#a9c566', cola: '#4a1c1c',
   front: '#3b7377', mid: '#5f6a94', back: '#8a689f', far1: '#b06a9d', far2: '#d1829a' };
-const G = 60, RIVER = 94, POND = 21, RG = 262;
+const G = 60, RIVER = 94, RG = 262;
 
 /* materials: colours are written straight to screen, so what is typed above is what shows */
 const hex3 = h => new THREE.Vector3(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
@@ -51,7 +51,7 @@ export const inkHull = (px = 1.7) => new THREE.ShaderMaterial({ side: THREE.Back
 const riverR = a => RIVER + 6 * sin(a * 3) + 3.2 * sin(a * 7 + 1);
 function lift(a, r) {
   let h = sstep(140, 215, r) * (15 + 6.5 * sin(a * 5 + 1) + 3.5 * sin(a * 11 + r * .02)) - (r > 225 ? (r - 225) ** 2 / 42 : 0);
-  h -= 2.6 * (1 - sstep(7.4, 11.5, abs(r - riverR(a)))) + 2.6 * (1 - sstep(POND - 1.5, POND + 3, r)); return h;
+  h -= 2.6 * (1 - sstep(7.4, 11.5, abs(r - riverR(a)))); return h;
 }
 const place = (a, r, h = 0, v = new THREE.Vector3()) => v.set(sin(a) * r, -G + lift(a, r) + h, cos(a) * r);
 
@@ -89,7 +89,7 @@ export function createLandscape(scene) {
       float w=fwidth(f);vec3 c=mix(e,a,smoothstep(-w,w,f-e0));c=mix(c,b,smoothstep(-w,w,f-e1));c=mix(c,d,smoothstep(-w,w,f-e2));gl_FragColor=vec4(c,1.);}` })); root.add(ground);
   const gh = new THREE.Mesh(gg, inkHull(1.7)); gh.raycast = () => {}; root.add(gh);
 
-  /* cola: a river right round the valley and a pool under the globe. p = position on the surface, e = 0 middle, 1 bank */
+  /* cola: a river right round the valley. p = position on the surface, e = 0 middle, 1 bank */
   const colaM = flow => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: T, flow: { value: flow } }, vertexShader: 'attribute float edge;varying vec2 p;varying float e;void main(){p=uv;e=edge;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec2 p;varying float e;uniform float t,flow;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
     void main(){vec2 q0=vec2(p.x-t*flow,p.y);float x=q0.x;vec3 c=vec3(.29,.11,.11);
@@ -97,7 +97,7 @@ export function createLandscape(scene) {
       for(int k=0;k<2;k++){vec2 q=q0*(k==0?.5:.95)+float(k)*7.3,i=floor(q);float r=h(i+float(k));float d=length(fract(q)-.5-vec2(r-.5,h(i+5.)-.5)*.5);float R=.12+.13*h(i+2.);c=mix(c,vec3(.98,.88,.77),step(.84,r)*step(d,R)*step(R*.62,d));}
       float b=abs(e)+.03*sin(x*1.7)+.02*sin(x*3.9+1.)+.04*abs(sin(x*1.1+p.y));c=mix(c,vec3(.98,.90,.80),step(.87,b));gl_FragColor=vec4(c,1.);}` });
   const strip = (N, K, fn) => { const p = [], u = [], ed = [], ix = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) { const [x, z, ux, uy, e] = fn(i / N * TAU, j / K); p.push(x, 0, z); u.push(ux, uy); ed.push(e); if (i < N && j < K) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('edge', new THREE.Float32BufferAttribute(ed, 1)); g.setIndex(ix); return g; };
-  const river = new THREE.Mesh(strip(700, 6, (a, k) => { const s = k * 2 - 1, r = riverR(a) + s * 10.2; return [sin(a) * r, cos(a) * r, a * RIVER * .5, s * 5, s]; }), colaM(1.1)), pond = new THREE.Mesh(strip(120, 12, (a, k) => { const r = k * (POND + 1.5), x = sin(a) * r, z = cos(a) * r; return [x, z, x * .5, z * .5, k]; }), colaM(.25)); river.position.y = pond.position.y = -G - 1.5; root.add(river, pond);
+  const river = new THREE.Mesh(strip(700, 6, (a, k) => { const s = k * 2 - 1, r = riverR(a) + s * 10.2; return [sin(a) * r, cos(a) * r, a * RIVER * .5, s * 5, s]; }), colaM(1.1)); river.position.y = -G - 1.5; root.add(river);
 
   /* droplets */
   const PN = 360, parts = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), flatMat({ shade: .86 }), PN), P = [], M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0), K = new THREE.Color(); parts.frustumCulled = false; root.add(parts);
@@ -105,7 +105,7 @@ export function createLandscape(scene) {
   for (let i = 0; i < PN; i++) { P.push({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: 1, g: 1 }); parts.setMatrixAt(i, Z); setC(i, '#ffffff'); }
   const BIG = 2.2, home = new THREE.Vector3(); let pi = 0; const burst = (pos, n, { color = [C.cream], speed = 9, up = 10, size = .3, g = 16, life = 2.4 } = {}) => { root.worldToLocal(home.copy(pos)); for (let k = 0; k < n; k++) { const i = pi = (pi + 1) % PN, q = P[i], a = random() * TAU, r = random() * speed; q.p.copy(home); q.v.set(cos(a) * r, up * (.45 + random() * .7), sin(a) * r).multiplyScalar(BIG); q.s = size * BIG * (.45 + random()); q.life = life * (.6 + random() * .5); q.g = g * BIG; setC(i, color[floor(random() * color.length)]); } parts.instanceColor.needsUpdate = true; };
   tickers.push(dt => { let any = false; for (let i = 0; i < PN; i++) { const q = P[i]; if (q.life <= 0) continue; any = true; q.life -= dt; q.v.y -= q.g * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < -G - 6) q.life = 0; const s = q.life <= 0 ? 0 : q.s * min(1, q.life * 2.5); M.makeScale(s, s, s).setPosition(q.p); parts.setMatrixAt(i, M); } if (any) parts.instanceMatrix.needsUpdate = true; });
-  river.userData.react = pond.userData.react = h => burst(h.point, 34, { color: [C.cola, '#7d352b', C.cream], up: 13, speed: 4, size: .32 }); clickable.push(river, pond);
+  river.userData.react = h => burst(h.point, 34, { color: [C.cola, '#7d352b', C.cream], up: 13, speed: 4, size: .32 }); clickable.push(river);
 
   /* ── props ── */
   const props = [], M1 = {}; const mat = (color, gloss = 0) => M1[color + gloss] ||= flatMat({ color, gloss });
@@ -151,18 +151,24 @@ export function createLandscape(scene) {
   const canC = [[C.cream, C.coral, C.teal], [C.coral, C.cream, C.wine], [C.teal, C.cream, C.coral], [C.mustard, C.cream, C.wine], [C.cream, C.teal, C.wine]], botC = [[C.teal, C.cream, C.coral], [C.wine, C.cream, C.mustard], [C.leaf, C.cream, C.wine]];
   let n = 0, nb = 0; const V = 13, SC = 2.35, vill = [], build = (type, a, q, s, v) => { if (type === 'can') can(a, q, s, ...canC[n % 5], n++); else if (type === 'bottle') bottle(a, q, s, ...botC[nb++ % 3]); else hop(a, q, s, n + v); };
   for (let v = 0; v < V; v++) { const a0 = (v + .5 + (hash(v, 9) - .5) * .25) / V * TAU; vill.push(a0); const flip = v % 2 ? -1 : 1; for (const [type, dx, z, s] of sets[v % 4]) { const q = 120 + (-z - 24) * 3; build(type, a0 + dx * flip * SC / q, q, s * SC, v); } }
-  /* a ring of small ones round the pool, for looking down from the top of the world */
+  /* a ring of small ones, for looking down from the top of the world */
   [['can', 39, 2.7], ['hop', 48, 1.9], ['bottle', 44, 2.1], ['can', 58, 3], ['hop', 40, 1.8], ['can', 46, 2.6], ['bottle', 60, 2.4], ['can', 41, 2.8], ['hop', 55, 2], ['can', 50, 2.7], ['bottle', 42, 2], ['hop', 62, 2.1]].forEach(([type, q, s], i) => build(type, (i + hash(i, 4) * .5) / 12 * TAU, q, s, i));
 
-  /* barley in neat patches */
+  /* barley growing wild: lopsided drifts, thick in the middle, thinning to stragglers */
   const mg = (A, B) => { const g = new THREE.BufferGeometry(), a = A.toNonIndexed(), b = B.toNonIndexed(); for (const k of ['position', 'normal', 'uv']) { const x = a.attributes[k], y = b.attributes[k], m = new Float32Array(x.array.length + y.array.length); m.set(x.array); m.set(y.array, x.array.length); g.setAttribute(k, new THREE.BufferAttribute(m, x.itemSize)); } return g; };
   const stalk = new THREE.CylinderGeometry(.035, .05, 1.5, 4); stalk.translate(0, .75, 0); const ear = new THREE.SphereGeometry(.15, 6, 6); ear.scale(1, 2.7, 1); ear.translate(0, 1.75, 0); const barG = mg(stalk, ear), barM = flatMat({ color: C.mustard, sway: T });
-  for (let k = 0; k < V * 2 + 6; k++) { const inn = k >= V * 2, a0 = inn ? (k - V * 2 + .5) / 6 * TAU : vill[k >> 1] + (k % 2 ? .17 : -.13), q0 = inn ? 68 : k % 2 ? 112 : 140, N = 150, sc = inn ? 1.6 : SC, m = new THREE.InstancedMesh(barG, barM, N); for (let i = 0; i < N; i++) { const col = i % 25, row = floor(i / 25), q = q0 + (row * 1.15 + (hash(k, i) - .5) * .4) * sc, a = a0 + (col - 12 + (hash(i, k) - .5) * .5) * .52 * sc / q; place(a, q, -.2, O.position); O.rotation.set(0, a, 0); O.scale.setScalar(sc * (.85 + hash(i, 7) * .3)); O.updateMatrix(); m.setMatrixAt(i, O.matrix); } m.computeBoundingSphere(); root.add(m); }
+  const drift = (k, a0, q0, wide, deep, sc, N) => { const m = new THREE.InstancedMesh(barG, barM, N), turn = (hash(k, 11) - .5) * 1.1, p1 = hash(k, 12) * 6, p2 = hash(k, 13) * 6;
+    for (let i = 0; i < N; i++) { const b = hash(i, k + 1) * TAU, stray = hash(i, k + 5) > .9 ? 1.25 + hash(i, 31) * .35 : 1, f = Math.pow(hash(k + 3, i), .62) * stray * (1 + .3 * sin(b * 2 + p1) + .2 * sin(b * 3 + p2) + .1 * sin(b * 5 + p1)), u = cos(b) * f * wide, w = sin(b) * f * deep, q = q0 + u * sin(turn) + w * cos(turn), a = a0 + (u * cos(turn) - w * sin(turn)) / q0;
+      place(a, q, -.2, O.position); O.rotation.set((hash(i, 21) - .5) * .3, hash(i, 22) * 6, (hash(i, 23) - .5) * .3); O.scale.setScalar(abs(q - riverR(a)) < 12.5 ? 0 : sc * (.62 + hash(i, 7) * .5 + .2 * (1 - min(1, f)))); O.updateMatrix(); m.setMatrixAt(i, O.matrix); const t = .86 + .2 * hash(i, 24); K.setRGB(t, t * (.97 + .05 * hash(i, 25)), t * .95); m.setColorAt(i, K); }
+    m.computeBoundingSphere(); root.add(m); };
+  vill.forEach((v, k) => { const h = n => hash(k, n); drift(k * 3, v + .16 + h(41) * .08, 119 + h(42) * 12, 13 + h(43) * 13, 6 + h(44) * 5, SC, 110 + floor(h(45) * 110)); drift(k * 3 + 1, v - .1 - h(46) * .1, 142 + h(47) * 18, 11 + h(48) * 15, 6 + h(49) * 7, SC, 90 + floor(h(50) * 120)); if (h(51) > .45) drift(k * 3 + 2, v + (h(52) - .5) * .5, 116 + h(53) * 50, 5 + h(54) * 5, 3 + h(55) * 3, SC * .9, 34); });
+  for (let k = 0; k < 7; k++) drift(60 + k, (k + hash(k, 61) * .7) / 7 * TAU, 20 + hash(k, 62) * 48, 6 + hash(k, 63) * 8, 4 + hash(k, 64) * 4, 1.6, 60 + floor(hash(k, 65) * 70));
+
 
   /* a few ice cubes drifting with the current */
   const sq = new THREE.Shape([[-.4, -.4], [.4, -.4], [.4, .4], [-.4, .4]].map(a => new THREE.Vector2(...a))), iceG = new THREE.ExtrudeGeometry(sq, { depth: .8, bevelSize: .1, bevelThickness: .1, bevelSegments: 2 }); iceG.center();
-  const IN = 44, ice = new THREE.InstancedMesh(iceG, flatMat({ color: '#d5ecf5', shade: .82 }), IN); ice.frustumCulled = false; inked(ice, inkFine); root.add(ice);
-  tickers.push((dt, t) => { for (let i = 0; i < IN; i++) { const inn = i < 7, a = inn ? i / 7 * TAU + t * .05 : (i + hash(i, 1) * .8) / (IN - 7) * TAU + t * 2.2 / RIVER, q = inn ? 5 + 10 * hash(i, 2) : riverR(a) + (hash(i, 2) - .5) * 10; O.position.set(sin(a) * q, -G - .9 + sin(t * 1.2 + i) * .15, cos(a) * q); O.rotation.set(.25 * sin(t * .7 + i), hash(i, 3) * 6 + a, .2 * sin(t * .9 + i * 2)); O.scale.setScalar((.9 + hash(i, 4) * .5) * (inn ? 1.6 : 2.2)); O.updateMatrix(); ice.setMatrixAt(i, O.matrix); } ice.instanceMatrix.needsUpdate = true; });
+  const IN = 38, ice = new THREE.InstancedMesh(iceG, flatMat({ color: '#d5ecf5', shade: .82 }), IN); ice.frustumCulled = false; inked(ice, inkFine); root.add(ice);
+  tickers.push((dt, t) => { for (let i = 0; i < IN; i++) { const a = (i + hash(i, 1) * .8) / IN * TAU + t * 2.2 / RIVER, q = riverR(a) + (hash(i, 2) - .5) * 10; O.position.set(sin(a) * q, -G - .9 + sin(t * 1.2 + i) * .15, cos(a) * q); O.rotation.set(.25 * sin(t * .7 + i), hash(i, 3) * 6 + a, .2 * sin(t * .9 + i * 2)); O.scale.setScalar((.9 + hash(i, 4) * .5) * 2.2); O.updateMatrix(); ice.setMatrixAt(i, O.matrix); } ice.instanceMatrix.needsUpdate = true; });
 
   return { clickable, burst, root,
     /* same heading as the globe, degree for degree. Up and down is eased: gentle over the inhabited latitudes so the

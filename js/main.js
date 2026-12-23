@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { places, items, links } from '../content.js?v=4';
-import { createLandscape, inkHull } from './landscape.js?v=5';
+import { places, items, links } from '../content.js?v=6';
+import { createLandscape, inkHull } from './landscape.js?v=6';
 import { createArms } from './arms.js?v=3';
 
 const $ = s => document.querySelector(s), { PI, sin, cos, min, max, abs, exp } = Math, RAD = PI / 180;
@@ -11,6 +11,7 @@ const KIND = { job: ['Job', '#1dff2b'], bev: ['Beverage Manufacturing', '#b59cff
 const FILTERS = [['all', 'All', '#ffffff'], ['job', 'Jobs', KIND.job[1]], ['bev', 'Beverage Manufacturing', KIND.bev[1]], ['consulting', 'Consulting', KIND.consulting[1]], ['video', 'Videos & Podcasts', KIND.video[1]]];
 /* settings from the three-dot menu, remembered on this device */
 const opt = { hands: false, scene: false, still: false }; try { Object.assign(opt, JSON.parse(localStorage.getItem('portfolio-view') || '{}')); } catch {}
+const kindName = it => it.podcast ? 'Podcast' : KIND[it.kind][0];
 const matches = (it, f) => f === 'all' || it.kind === f || it.also === f || (f === 'bev' && !!it.bev);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const titleHTML = s => esc(s).replace(/(^|\s)(#[^\s#]+)/g, '$1<span class="hash">$2</span>');
@@ -26,25 +27,25 @@ const panel = $('#panel'); let openPlace = null, filter = 'all', lastFocus = nul
 const textHTML = t => { if (!t || !t.trim()) return ''; return '<div class="text">' + t.trim().split(/\n\s*\n/).map(b => { const L = b.split('\n'); return L.every(l => /^\s*- /.test(l)) ? '<ul>' + L.map(l => `<li>${esc(l.replace(/^\s*- /, ''))}</li>`).join('') + '</ul>' : `<p>${esc(b)}</p>`; }).join('') + '</div>'; };
 const bar = (label, back) => `<div class="bar">${back ? '<button type="button" data-back>Back</button>' : ''}<b>${esc(label)}</b><button type="button" data-close aria-label="Close">✕</button></div>`;
 const order = Object.keys(KIND), listFor = id => items.filter(i => i.place === id && matches(i, filter)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
-const row = (it, sub) => `<li><button type="button" data-i="${items.indexOf(it)}">${thumb(it) ? `<img class="th" src="${thumb(it)}" alt="" loading="lazy">` : `<span class="th" style="--c:${KIND[it.kind][1]}" aria-hidden="true">${esc(it.title[0])}</span>`}<span>${titleHTML(it.title)}<small><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${esc(sub)}</small></span></button></li>`;
+const row = (it, sub) => `<li><button type="button" data-i="${items.indexOf(it)}">${thumb(it) ? `<img class="th" src="${thumb(it)}" alt="" loading="lazy">` : `<span class="th" style="--c:${KIND[it.kind][1]}" aria-hidden="true">${esc(it.title[0])}</span>`}<span>${titleHTML(it.title)}<small><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${esc(sub)}${it.when ? `<span>${esc(it.when)}</span>` : ''}</small></span></button></li>`;
 let masterY = 0, master = null;                                                    // null, 'place' or 'kind' while the master list is in use
 function showList(id) {
   const p = places[id], L = listFor(id); if (L.length === 1) return showItem(L[0], false);
-  panel.innerHTML = bar('') + `<div class="body"><h2>${esc(p.name)}</h2><ul class="rows">` + L.map(it => row(it, it.org || KIND[it.kind][0])).join('') + '</ul></div>'; reveal();
+  panel.innerHTML = bar('') + `<div class="body"><h2>${esc(p.name)}</h2><ul class="rows">` + L.map(it => row(it, it.org || kindName(it))).join('') + '</ul></div>'; reveal();
 }
 function showMaster(by, focus) {
   master = by; openPlace = openPlace || '*'; const byName = (a, b) => a.localeCompare(b), groups = by === 'place'
     ? Object.keys(places).sort((a, b) => byName(places[a].name, places[b].name)).map(k => [places[k].name, items.filter(i => i.place === k)])
     : FILTERS.slice(1).map(([k, n]) => [n, items.filter(i => matches(i, k)).sort((a, b) => byName(places[a.place].name, places[b.place].name))]);
-  panel.innerHTML = bar('') + `<div class="body"><h2>Master list</h2><div class="sort" role="group" aria-label="Sort by"><button type="button" data-sort="place" aria-pressed="${by === 'place'}">By location</button><button type="button" data-sort="kind" aria-pressed="${by === 'kind'}">By type</button></div>` + groups.filter(g => g[1].length).map(([n, L]) => `<section><h3>${esc(n)}<span>${L.length}</span></h3><ul class="rows">${L.map(it => row(it, by === 'place' ? it.org || KIND[it.kind][0] : places[it.place].name)).join('')}</ul></section>`).join('') + '</div>'; reveal(); if (focus) panel.querySelector(`[data-sort=${by}]`).focus();
+  panel.innerHTML = bar('') + `<div class="body"><h2>Master list</h2><div class="sort" role="group" aria-label="Sort by"><button type="button" data-sort="place" aria-pressed="${by === 'place'}">By location</button><button type="button" data-sort="kind" aria-pressed="${by === 'kind'}">By type</button></div>` + groups.filter(g => g[1].length).map(([n, L]) => `<section><h3>${esc(n)}<span>${L.length}</span></h3><ul class="rows">${L.map(it => row(it, by === 'place' ? it.org || kindName(it) : places[it.place].name)).join('')}</ul></section>`).join('') + '</div>'; reveal(); if (focus) panel.querySelector(`[data-sort=${by}]`).focus();
 }
 function showItem(it, back) {
   let media = '';
   if (it.youtube) media = `<button type="button" class="media play${it.short ? ' short' : ''}" data-yt="${it.youtube}" aria-label="Play video"><img src="${thumb(it)}" alt=""></button>`;
   else if (it.img && !it.link) media = `<div class="media doc"><img src="${it.img}" alt="${esc(it.org || '')}"></div>`;
   else if (it.img && !it.gallery) media = `<a class="media doc" href="${it.link}" target="_blank" rel="noopener" tabindex="-1"><img src="${it.img}" alt=""></a>`;
-  const go = it.link ? `<a class="go" href="${it.link}" target="_blank" rel="noopener">${/docs\.google/.test(it.link) ? 'Open the document' : /\.pdf$/.test(it.link) ? 'Open the PDF' : /instagram/.test(it.link) ? 'Open Instagram' : /linkedin/.test(it.link) ? 'Open LinkedIn' : 'Open the channel'}</a>` : '';
-  panel.innerHTML = bar(back ? (master ? 'Master list' : places[it.place].name) : '', back) + `<div class="body">${media}<h2>${titleHTML(it.title)}</h2><p class="meta">${it.org ? `<span>${esc(it.org)}</span>` : ''}${it.when ? `<span>${esc(it.when)}</span>` : ''}<span>${esc(places[it.place].name)}</span><span><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${KIND[it.kind][0]}</span></p>${textHTML(it.text)}${go}${it.gallery ? `<div class="gallery">${it.gallery.map(g => `<img src="${g}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`; reveal();
+  const go = it.link ? `<a class="go" href="${it.link}" target="_blank" rel="noopener">${/docs\.google/.test(it.link) ? 'Open the document' : /\.pdf$/.test(it.link) ? 'Open the PDF' : /instagram/.test(it.link) ? 'Open Instagram' : /linkedin/.test(it.link) ? 'Open LinkedIn' : 'Open the page'}</a>` : '';
+  panel.innerHTML = bar(back ? (master ? 'Master list' : places[it.place].name) : '', back) + `<div class="body">${media}<h2>${titleHTML(it.title)}</h2><p class="meta">${it.org ? `<span>${esc(it.org)}</span>` : ''}${it.when ? `<span>${esc(it.when)}</span>` : ''}<span>${esc(places[it.place].name)}</span><span><i class="dot" style="--c:${KIND[it.kind][1]}"></i>${kindName(it)}</span></p>${textHTML(it.text)}${go}${it.gallery ? `<div class="gallery">${it.gallery.map(g => `<img src="${g}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>`; reveal();
 }
 function reveal() { if (!panel.classList.contains('open')) lastFocus = document.activeElement; panel.classList.add('open'); panel.inert = false; panel.scrollTop = 0; panel.querySelector('[data-back],[data-close]').focus({ preventScroll: true }); }
 function openAt(id) { master = null; openPlace = id; showList(id); tour.pause(); tour.stopAt(id); }

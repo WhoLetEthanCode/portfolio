@@ -56,7 +56,8 @@ h1{margin:0;font:400 clamp(30px,3.4vw,46px)/1 Shrikhand,serif;color:var(--cream)
 .rows button:hover{background:#1d0b4512}
 .rows .th{width:92px;height:62px;border-radius:10px;object-fit:cover;background:var(--c);display:block}
 .rows span.th{display:grid;place-items:center;background:var(--ink);color:var(--c);font:400 30px/1 Shrikhand,serif}
-.rows small{display:flex;align-items:center;gap:7px;font-weight:500;opacity:.75;margin-top:4px}
+.rows small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-weight:500;opacity:.75;margin-top:4px}
+.rows small span{padding-left:9px;border-left:1.5px solid #1d0b4555;line-height:1.1}
 #links{position:fixed;left:24px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:8px}
 #links a{padding:11px 20px;border-radius:99px;background:var(--amber);color:var(--ink);font-weight:700;text-decoration:none;box-shadow:0 4px 0 #b75b00}
 #links a:hover{background:#ffd02e}
